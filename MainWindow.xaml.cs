@@ -25,12 +25,13 @@ namespace LolWpfApp
         // hierarchia rarity do sortowania
         private readonly Dictionary<string, int> rarityRank = new Dictionary<string, int>
         {
-            { "Transcendent", 7 },
-            { "Exalted", 6 },
-            { "Ultimate", 5 },
-            { "Mythic", 4 },
-            { "Legendary", 3 },
-            { "Epic", 2 },
+            { "Transcendent", 8 },
+            { "Exalted", 7 },
+            { "Ultimate", 6 },
+            { "Mythic", 5 },
+            { "Legendary", 4 },
+            { "Epic", 3 },
+            { "Rare", 2 },
             { "Common", 1 },
             { "Unknown", 0 }
         };
@@ -44,6 +45,7 @@ namespace LolWpfApp
             { "Mythic", 3250 },
             { "Legendary", 1820 },
             { "Epic", 1350 },
+            { "Rare", 950 },
             { "Common", 450 },
             { "Unknown", 0 }
         };
@@ -60,33 +62,25 @@ namespace LolWpfApp
             {
                 // ===== LOCKFILE =====
                 var lockfile = @"C:\Riot Games\League of Legends\lockfile";
-
                 string content;
                 using (var fs = new FileStream(lockfile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 using (var sr = new StreamReader(fs))
                 {
                     content = sr.ReadToEnd();
                 }
-
                 var parts = content.Split(':');
                 var port = parts[2];
                 var token = parts[3];
 
                 // ===== LCU CLIENT =====
                 var handler = new HttpClientHandler();
-                handler.ServerCertificateCustomValidationCallback =
-                    HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
-
+                handler.ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
                 var lcuClient = new HttpClient(handler);
-
                 var auth = Convert.ToBase64String(Encoding.ASCII.GetBytes($"riot:{token}"));
-                lcuClient.DefaultRequestHeaders.Authorization =
-                    new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", auth);
+                lcuClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", auth);
 
                 // ===== SUMMONER =====
-                var response = await lcuClient.GetStringAsync(
-                    $"https://127.0.0.1:{port}/lol-summoner/v1/current-summoner");
-
+                var response = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-summoner/v1/current-summoner");
                 using var json = JsonDocument.Parse(response);
                 var gameName = json.RootElement.GetProperty("gameName").GetString();
                 var tagLine = json.RootElement.GetProperty("tagLine").GetString();
@@ -95,10 +89,7 @@ namespace LolWpfApp
 
                 // ===== CDRAGON CLIENT =====
                 var httpClient = new HttpClient();
-
-                var skinsData = await httpClient.GetStringAsync(
-                    "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/skins.json");
-
+                var skinsData = await httpClient.GetStringAsync("https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/skins.json");
                 var skinsDb = JsonDocument.Parse(skinsData).RootElement;
 
                 // mapa itemId -> SkinItem
@@ -155,7 +146,6 @@ namespace LolWpfApp
 
                 // sortowanie domyślnie po nazwie
                 skinList = skinList.OrderBy(x => x.Name).ToList();
-
                 SkinsList.ItemsSource = skinList;
                 Output.Text += $"\n\nPosiadane skiny: {skinList.Count}";
                 // suma RP wszystkich skinów
@@ -195,7 +185,6 @@ namespace LolWpfApp
                         list = list.OrderByDescending(x => x.RpPrice).ToList();
                         break;
                 }
-
                 SkinsList.ItemsSource = list;
             }
         }
