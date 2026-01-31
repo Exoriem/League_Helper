@@ -5,11 +5,21 @@ using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace LolWpfApp
 {
+    public class SkinItem
+    {
+        public string Name { get; set; }
+        public string Rarity { get; set; }
+        public int RpPrice { get; set; }
+    }
+
     public partial class MainWindow : Window
     {
+        private bool nameSortAscending = true;
+
         public MainWindow()
         {
             InitializeComponent();
@@ -55,7 +65,7 @@ namespace LolWpfApp
 
                 Output.Text = $"Nick: {gameName}#{tagLine}";
 
-                // ===== CDRAGON CLIENT (NORMALNY) =====
+                // ===== CDRAGON CLIENT =====
                 var httpClient = new HttpClient();
 
                 var skinsData = await httpClient.GetStringAsync(
@@ -63,15 +73,39 @@ namespace LolWpfApp
 
                 var skinsDb = JsonDocument.Parse(skinsData).RootElement;
 
-                var skinMap = new Dictionary<int, string>();
+                // mapa itemId -> pełny SkinItem
+                var skinInfoMap = new Dictionary<int, SkinItem>();
 
                 foreach (var skin in skinsDb.EnumerateObject())
                 {
-                    if (skin.Value.TryGetProperty("id", out var idProp) &&
-                        skin.Value.TryGetProperty("name", out var nameProp))
+                    var s = skin.Value;
+
+                    if (!s.TryGetProperty("id", out var idProp) ||
+                        !s.TryGetProperty("name", out var nameProp))
+                        continue;
+
+                    int id = idProp.GetInt32();
+                    string name = nameProp.GetString();
+                    string rarity = "Unknown";
+                    if (s.TryGetProperty("rarity", out var r))
                     {
-                        skinMap[idProp.GetInt32()] = nameProp.GetString();
+                        var raw = r.GetString();       // np. "kLegendary"
+                        if (!string.IsNullOrEmpty(raw) && raw.Length > 1 && raw[0] == 'k')
+                            rarity = raw.Substring(1); // usuwa "k"
+                        else
+                            rarity = raw;
                     }
+                    int rpPrice = 0;
+
+                    if (s.TryGetProperty("price", out var priceProp) && priceProp.TryGetProperty("rp", out var rp))
+                        rpPrice = rp.GetInt32();
+
+                    skinInfoMap[id] = new SkinItem
+                    {
+                        Name = name,
+                        Rarity = rarity,
+                        RpPrice = rpPrice
+                    };
                 }
 
                 // ===== TWOJE SKINY =====
@@ -80,23 +114,52 @@ namespace LolWpfApp
 
                 var ownedSkins = JsonDocument.Parse(ownedSkinsResponse).RootElement;
 
-                var list = new List<string>();
+                var skinList = new List<SkinItem>();
 
                 foreach (var s in ownedSkins.EnumerateArray())
                 {
                     var itemId = s.GetProperty("itemId").GetInt32();
 
-                    if (skinMap.TryGetValue(itemId, out var skinName))
-                    {
-                        list.Add(skinName);
-                    }
+                    if (skinInfoMap.TryGetValue(itemId, out var skinItem))
+                        skinList.Add(skinItem);
                 }
 
-                SkinsList.ItemsSource = list;
+                // Sortowanie domyślnie po nazwie
+                skinList = skinList.OrderBy(x => x.Name).ToList();
+
+                SkinsList.ItemsSource = skinList;
+                Output.Text += $"\n\nPosiadane skiny: {skinList.Count}";
             }
             catch (Exception ex)
             {
                 Output.Text = ex.ToString();
+            }
+        }
+
+        private void SkinsListColumnHeader_Click(object sender, RoutedEventArgs e)
+        {
+            if (e.OriginalSource is System.Windows.Controls.GridViewColumnHeader header)
+            {
+                var headerName = header.Column.Header.ToString();
+                var list = ((List<SkinItem>)SkinsList.ItemsSource).ToList();
+
+                switch (headerName)
+                {
+                    case "Nazwa":
+                        list = nameSortAscending
+                            ? list.OrderBy(x => x.Name).ToList()
+                            : list.OrderByDescending(x => x.Name).ToList();
+                        nameSortAscending = !nameSortAscending;
+                        break;
+                    case "Rarity":
+                        list = list.OrderBy(x => x.Rarity).ToList();
+                        break;
+                    case "Cena RP":
+                        list = list.OrderByDescending(x => x.RpPrice).ToList();
+                        break;
+                }
+
+                SkinsList.ItemsSource = list;
             }
         }
     }

@@ -1,7 +1,7 @@
 ﻿<Window x:Class="LolWpfApp.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="LoL LCU Test" Height="600" Width="900">
+        Title="LoL Skins Viewer" Height="600" Width="900">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -16,8 +16,18 @@
                  TextWrapping="Wrap"
                  VerticalScrollBarVisibility="Auto"/>
 
-        <ListBox x:Name="SkinsList"
-                 Grid.Row="1"
-                 FontSize="16"/>
+        <ListView x:Name="SkinsList"
+                  Grid.Row="1"
+                  FontSize="16"
+                  SelectionMode="Single"
+                  GridViewColumnHeader.Click="SkinsListColumnHeader_Click">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="Nazwa" DisplayMemberBinding="{Binding Name}" Width="300"/>
+                    <GridViewColumn Header="Rarity" DisplayMemberBinding="{Binding Rarity}" Width="100"/>
+                    <GridViewColumn Header="Cena RP" DisplayMemberBinding="{Binding RpPrice}" Width="100"/>
+                </GridView>
+            </ListView.View>
+        </ListView>
     </Grid>
 </Window>
