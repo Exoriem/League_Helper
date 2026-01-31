@@ -13,12 +13,40 @@ namespace LolWpfApp
     {
         public string Name { get; set; }
         public string Rarity { get; set; }
-        public int RpPrice { get; set; }
+        public string RpPriceDisplay { get; set; } // do wyświetlania
+        public int RpPrice { get; set; }           // do sortowania
     }
 
     public partial class MainWindow : Window
     {
         private bool nameSortAscending = true;
+        private bool raritySortAscending = false;
+
+        // hierarchia rarity do sortowania
+        private readonly Dictionary<string, int> rarityRank = new Dictionary<string, int>
+        {
+            { "Transcendent", 7 },
+            { "Exalted", 6 },
+            { "Ultimate", 5 },
+            { "Mythic", 4 },
+            { "Legendary", 3 },
+            { "Epic", 2 },
+            { "Common", 1 },
+            { "Unknown", 0 }
+        };
+
+        // RP według rarity
+        private readonly Dictionary<string, int> rarityRp = new Dictionary<string, int>
+        {
+            { "Transcendent", 5000 },
+            { "Exalted", 3500 },
+            { "Ultimate", 3250 },
+            { "Mythic", 3250 },
+            { "Legendary", 1820 },
+            { "Epic", 1350 },
+            { "Common", 450 },
+            { "Unknown", 0 }
+        };
 
         public MainWindow()
         {
@@ -73,7 +101,7 @@ namespace LolWpfApp
 
                 var skinsDb = JsonDocument.Parse(skinsData).RootElement;
 
-                // mapa itemId -> pełny SkinItem
+                // mapa itemId -> SkinItem
                 var skinInfoMap = new Dictionary<int, SkinItem>();
 
                 foreach (var skin in skinsDb.EnumerateObject())
@@ -86,25 +114,26 @@ namespace LolWpfApp
 
                     int id = idProp.GetInt32();
                     string name = nameProp.GetString();
-                    string rarity = "Unknown";
+
+                    // poprawa rarity
+                    string rarityDisplay = "Unknown";
                     if (s.TryGetProperty("rarity", out var r))
                     {
-                        var raw = r.GetString();       // np. "kLegendary"
+                        var raw = r.GetString();
                         if (!string.IsNullOrEmpty(raw) && raw.Length > 1 && raw[0] == 'k')
-                            rarity = raw.Substring(1); // usuwa "k"
-                        else
-                            rarity = raw;
+                            raw = raw.Substring(1);
+                        rarityDisplay = raw == "NoRarity" ? "Common" : raw;
                     }
-                    int rpPrice = 0;
 
-                    if (s.TryGetProperty("price", out var priceProp) && priceProp.TryGetProperty("rp", out var rp))
-                        rpPrice = rp.GetInt32();
+                    // przypisanie RP wg rarity
+                    int rpPrice = rarityRp.GetValueOrDefault(rarityDisplay, 0);
 
                     skinInfoMap[id] = new SkinItem
                     {
                         Name = name,
-                        Rarity = rarity,
-                        RpPrice = rpPrice
+                        Rarity = rarityDisplay,
+                        RpPrice = rpPrice,
+                        RpPriceDisplay = rpPrice > 0 ? rpPrice.ToString() : "-"
                     };
                 }
 
@@ -124,11 +153,14 @@ namespace LolWpfApp
                         skinList.Add(skinItem);
                 }
 
-                // Sortowanie domyślnie po nazwie
+                // sortowanie domyślnie po nazwie
                 skinList = skinList.OrderBy(x => x.Name).ToList();
 
                 SkinsList.ItemsSource = skinList;
                 Output.Text += $"\n\nPosiadane skiny: {skinList.Count}";
+                // suma RP wszystkich skinów
+                int totalRp = skinList.Sum(x => x.RpPrice);
+                Output.Text += $"\nŁączna wartość RP skinów: {totalRp}";
             }
             catch (Exception ex)
             {
@@ -151,9 +183,14 @@ namespace LolWpfApp
                             : list.OrderByDescending(x => x.Name).ToList();
                         nameSortAscending = !nameSortAscending;
                         break;
+
                     case "Rarity":
-                        list = list.OrderBy(x => x.Rarity).ToList();
+                        list = raritySortAscending
+                            ? list.OrderBy(x => rarityRank.GetValueOrDefault(x.Rarity, 0)).ToList()
+                            : list.OrderByDescending(x => rarityRank.GetValueOrDefault(x.Rarity, 0)).ToList();
+                        raritySortAscending = !raritySortAscending;
                         break;
+
                     case "Cena RP":
                         list = list.OrderByDescending(x => x.RpPrice).ToList();
                         break;
