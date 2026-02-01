@@ -29,5 +29,16 @@
                 </GridView>
             </ListView.View>
         </ListView>
+        <ToggleButton x:Name="AutoPickToggleButton" 
+              Content="Auto-Ban&amp;Pick " 
+              Click="AutoPickToggleButton_Click" Margin="555,27,233,67" />
+        <ToggleButton x:Name="AutoAcceptToggleButton" 
+              Content="Auto Accept Match" 
+              Click="AutoAcceptToggleButton_Click" 
+              Height="30" Margin="379,25,368,65" />
+        <ComboBox x:Name="PickCombo" DisplayMemberPath="name" SelectedValuePath="id" HorizontalAlignment="Left" Margin="672,29,0,0" VerticalAlignment="Top" Width="120"/>
+        <ComboBox x:Name="BanCombo" DisplayMemberPath="name" SelectedValuePath="id" HorizontalAlignment="Left" Margin="672,75,0,0" VerticalAlignment="Top" Width="120"/>
+        <TextBlock HorizontalAlignment="Left" Margin="716,10,0,0" TextWrapping="Wrap" Text="PICK" VerticalAlignment="Top"/>
+        <TextBlock HorizontalAlignment="Left" Margin="716,56,0,0" TextWrapping="Wrap" VerticalAlignment="Top"><Run Language="pl-pl" Text="BAN"/><LineBreak/><Run Language="pl-pl"/></TextBlock>
     </Grid>
 </Window>
