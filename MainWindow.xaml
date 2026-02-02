@@ -1,56 +1,101 @@
 ﻿<Window x:Class="LolWpfApp.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="LoL Skins Viewer" Height="800" Width="1500">
+        Title="LoL Ultimate Tool" Height="700" Width="900" Background="#1E1E1E">
+    <Window.Resources>
+        <!-- Styl dla tekstów i przycisków, aby wyglądały nowocześnie -->
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+    </Window.Resources>
 
+    <Grid>
+        <TabControl Background="#2D2D2D" BorderThickness="0">
+            <!-- ZAKŁADKA 1: AUTO DRAFT -->
+            <TabItem Header="AUTO DRAFT" Width="150" Height="30">
+                <DockPanel Margin="10">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock x:Name="Output" Text="Status: Gotowy" FontSize="16" FontWeight="Bold"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,10">
+                            <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
+                            <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Click="AutoPickToggleButton_Click" Width="150" Height="40"/>
+                        </StackPanel>
+                    </StackPanel>
 
-    <DockPanel Margin="10">
-        <!-- GÓRA: Status i Przyciski -->
-        <StackPanel DockPanel.Dock="Top" Background="White" Margin="0,0,0,10">
-            <TextBlock x:Name="Output" Text="Status: Gotowy" FontSize="16" FontWeight="Bold" Margin="10"/>
-            <StackPanel Orientation="Horizontal" Margin="10,0,10,10">
-                <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
-                <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Click="AutoPickToggleButton_Click" Width="150" Height="40"/>
-            </StackPanel>
-        </StackPanel>
+                    <UniformGrid Columns="3">
+                        <StackPanel Margin="5">
+                            <TextBlock Text="DODAJ POSTAĆ" FontWeight="Bold"/>
+                            <ComboBox x:Name="AllChampsCombo" DisplayMemberPath="name" SelectedValuePath="id" Margin="0,5"/>
+                            <Button Content="DODAJ DO PICKÓW" Click="AddPick_Click" Margin="0,2" Height="30" Background="DarkCyan"/>
+                            <Button Content="DODAJ DO BANÓW" Click="AddBan_Click" Margin="0,0,0,10" Height="30" Background="DarkRed"/>
+                        </StackPanel>
 
-        <!-- ŚRODEK: Trzy kolumny obok siebie -->
-        <UniformGrid Columns="3">
+                        <DockPanel Margin="5">
+                            <TextBlock Text="PRIORYTETY PICK" DockPanel.Dock="Top"/>
+                            <Button Content="USUŃ" Click="RemovePick_Click" DockPanel.Dock="Bottom"/>
+                            <ListBox x:Name="PickPriorityList" DisplayMemberPath="name" SelectedValuePath="id"/>
+                        </DockPanel>
 
-            <!-- KOLUMNA 1: Wybór i Skiny -->
-            <StackPanel Margin="5">
-                <TextBlock Text="1. WYBIERZ POSTAĆ" FontWeight="Bold" Margin="0,0,0,5"/>
-                <!-- Upewnij się, że nazwa to AllChampsCombo -->
-                <ComboBox x:Name="AllChampsCombo" DisplayMemberPath="name" SelectedValuePath="id" Height="30"/>
-                <Button Content="DODAJ DO PICKÓW" Click="AddPick_Click" Margin="0,5,0,2" Height="30" Background="LightBlue"/>
-                <Button Content="DODAJ DO BANÓW" Click="AddBan_Click" Margin="0,0,0,10" Height="30" Background="LightPink"/>
+                        <DockPanel Margin="5">
+                            <TextBlock Text="PRIORYTETY BAN" DockPanel.Dock="Top"/>
+                            <Button Content="USUŃ" Click="RemoveBan_Click" DockPanel.Dock="Bottom"/>
+                            <ListBox x:Name="BanPriorityList" DisplayMemberPath="name" SelectedValuePath="id"/>
+                        </DockPanel>
+                    </UniformGrid>
+                </DockPanel>
+            </TabItem>
 
-                <TextBlock Text="TWOJE SKINY" FontWeight="Bold" Margin="0,10,0,5"/>
-                <!-- ListView musi mieć zdefiniowane kolumny GridView, żeby pokazać Rarity i Cenę -->
-                <ListView x:Name="SkinsList" Height="350">
-                    <ListView.View>
-                        <GridView>
-                            <GridViewColumn Header="Nazwa" DisplayMemberBinding="{Binding Name}" Width="140"/>
-                            <GridViewColumn Header="Rarity" DisplayMemberBinding="{Binding Rarity}" Width="70"/>
-                            <GridViewColumn Header="RP" DisplayMemberBinding="{Binding RpPriceDisplay}" Width="40"/>
-                        </GridView>
-                    </ListView.View>
-                </ListView>
-            </StackPanel>
-            <!-- KOLUMNA 2: Lista Picków -->
-            <DockPanel Margin="5">
-                <TextBlock Text="KOLEJKA PICKOWANIA" FontWeight="Bold" DockPanel.Dock="Top" Margin="0,0,0,5"/>
-                <Button Content="USUŃ ZAZNACZONY" Click="RemovePick_Click" DockPanel.Dock="Bottom" Height="30"/>
-                <ListBox x:Name="PickPriorityList" DisplayMemberPath="name" SelectedValuePath="id" Background="White"/>
-            </DockPanel>
+            <!-- ZAKŁADKA 2: SKINY -->
+            <TabItem Header="TWOJE SKINY">
+                <DockPanel Margin="10">
+                    <!-- Statystyki na dole -->
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                        <Separator Background="Gray" Margin="0,0,0,10"/>
+                        <TextBlock x:Name="SkinsSummaryText" Text="Łączna wartość: 0 RP | Posiadane: 0" FontSize="14" FontWeight="Bold" Foreground="Gold"/>
+                    </StackPanel>
 
-            <!-- KOLUMNA 3: Lista Banów -->
-            <DockPanel Margin="5">
-                <TextBlock Text="KOLEJKA BANOWANIA" FontWeight="Bold" DockPanel.Dock="Top" Margin="0,0,0,5"/>
-                <Button Content="USUŃ ZAZNACZONY" Click="RemoveBan_Click" DockPanel.Dock="Bottom" Height="30"/>
-                <ListBox x:Name="BanPriorityList" DisplayMemberPath="name" SelectedValuePath="id" Background="White"/>
-            </DockPanel>
+                    <ListView x:Name="SkinsList" Background="#1E1E1E" Foreground="White">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Nazwa" DisplayMemberBinding="{Binding Name}" Width="250"/>
+                                <GridViewColumn Header="Rzadkość" DisplayMemberBinding="{Binding Rarity}" Width="150"/>
+                                <GridViewColumn Header="Cena RP" DisplayMemberBinding="{Binding RpPriceDisplay}" Width="100"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                </DockPanel>
+            </TabItem>
 
-        </UniformGrid>
-    </DockPanel>
+            <!-- ZAKŁADKA 3: EDYTOR RUN -->
+            <TabItem Header="EDYTOR RUN">
+                <Grid Margin="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="250"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" BorderBrush="Gray" BorderThickness="0,0,1,0" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Text="Wybierz championa:" Margin="0,0,0,5"/>
+                            <ComboBox x:Name="RuneChampCombo" DisplayMemberPath="name" SelectedValuePath="id" SelectionChanged="RuneChampCombo_SelectionChanged"/>
+
+                            <!-- PORTRET CHAMPIONA -->
+                            <Border Margin="0,15" BorderBrush="#444" BorderThickness="2" CornerRadius="5" HorizontalAlignment="Center">
+                                <Image x:Name="SelectedChampImage" Width="120" Height="120" Stretch="UniformToFill"/>
+                            </Border>
+
+                            <Button Content="ZAPISZ RUNY" Click="SaveRunePreset_Click" Height="40" Background="DarkGreen" Foreground="White"/>
+                        </StackPanel>
+                    </Border>
+
+                    <ScrollViewer Grid.Column="1">
+                        <StackPanel x:Name="RuneEditorUI">
+                            <!-- Tu kod C# wygeneruje ikonki -->
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+        </TabControl>
+    </Grid>
 </Window>

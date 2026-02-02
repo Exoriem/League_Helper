@@ -1,11 +1,13 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
-using System.Collections.Generic;
-using System.Linq;
+using System.Windows.Controls;
+using System.Windows.Media.Imaging;
 
 namespace LolWpfApp
 {
@@ -34,7 +36,8 @@ namespace LolWpfApp
         public class ChampionInfo
         {
             public int id { get; set; }
-            public string name { get; set; }
+            public string name { get; set; }          // Nazwa wyświetlana (np. "Wukong")
+            public string technicalName { get; set; } // Nazwa do obrazków (np. "MonkeyKing")
         }
         private bool nameSortAscending = true;
         private bool raritySortAscending = false;
@@ -166,12 +169,11 @@ namespace LolWpfApp
                 }
 
                 // sortowanie domyślnie po nazwie
+                // suma RP wszystkich skinów
                 skinList = skinList.OrderBy(x => x.Name).ToList();
                 SkinsList.ItemsSource = skinList;
-                Output.Text += $"\n\nPosiadane skiny: {skinList.Count}";
-                // suma RP wszystkich skinów
                 int totalRp = skinList.Sum(x => x.RpPrice);
-                Output.Text += $"\nŁączna wartość RP skinów: {totalRp}";
+                SkinsSummaryText.Text = $"Łączna wartość: {totalRp} RP | Posiadane: {skinList.Count}";
 
                 // --- CZĘŚĆ 1: POBIERANIE NAZW (Z INTERNETU) ---
                 // --- POBIERANIE WSZYSTKICH CHAMPIONÓW Z KLIENTA (LCU) ---
@@ -206,6 +208,7 @@ namespace LolWpfApp
 
                         // 3. Przypisujemy do ComboBoxów
                         AllChampsCombo.ItemsSource = sortedChamps;
+                        RuneChampCombo.ItemsSource = sortedChamps;
                     }
                     catch (Exception ex)
                     {
@@ -415,9 +418,51 @@ namespace LolWpfApp
         private void RemovePick_Click(object sender, RoutedEventArgs e) => PickPriorityList.Items.Remove(PickPriorityList.SelectedItem);
         private void RemoveBan_Click(object sender, RoutedEventArgs e) => BanPriorityList.Items.Remove(BanPriorityList.SelectedItem);
 
-        private void Output_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
-        {
 
+        // WYŚWIETLANIE PORTRETU
+        private List<ChampionInfo> sortedAll; // Pole klasy na górze
+        private async void SetChampImageFromLCU(int champId)
+        {
+            try
+            {
+                // Link do ikonki prosto z Twojego działającego klienta gry
+                string url = $"https://127.0.0.1:{port}/lol-game-data/assets/v1/champion-icons/{champId}.png";
+
+                using (var request = new HttpRequestMessage(HttpMethod.Get, url))
+                {
+                    // Dodajemy token (ten sam co w lcuClient)
+                    var auth = Convert.ToBase64String(Encoding.ASCII.GetBytes($"riot:{token}"));
+                    request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", auth);
+
+                    var response = await lcuClient.SendAsync(request);
+                    if (response.IsSuccessStatusCode)
+                    {
+                        var stream = await response.Content.ReadAsStreamAsync();
+                        var bitmap = new BitmapImage();
+                        bitmap.BeginInit();
+                        bitmap.StreamSource = stream;
+                        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                        bitmap.EndInit();
+
+                        SelectedChampImage.Source = bitmap;
+                    }
+                }
+            }
+            catch { SelectedChampImage.Source = null; }
         }
+
+        private void RuneChampCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (RuneChampCombo.SelectedValue is int champId)
+            {
+                SetChampImageFromLCU(champId);
+            }
+        }
+        private void SaveRunePreset_Click(object sender, RoutedEventArgs e)
+        {
+            // Tutaj dodamy logikę zapisu Twojego wyboru run do pliku JSON
+            MessageBox.Show("Zapisywanie run w przygotowaniu...");
+        }
+
     }
 }
