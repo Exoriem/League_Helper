@@ -5,9 +5,11 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
+using System.Windows.Controls.Primitives;
 
 namespace LolWpfApp
 {
@@ -18,13 +20,18 @@ namespace LolWpfApp
         public string RpPriceDisplay { get; set; } // do wyświetlania
         public int RpPrice { get; set; }           // do sortowania
     }
+    public class ChampionRunes
+    {
+        public int ChampionId { get; set; }
+        public int PrimaryStyleId { get; set; }
+        public int SubStyleId { get; set; }
+        public List<int> SelectedPerks { get; set; }
+    }
 
     public partial class MainWindow : Window
     {
-        public class DataDragonResponse
-        {
-            public Dictionary<string, ChampionData> data { get; set; }
-        }
+        public class DataDragonResponse { public Dictionary<string, ChampionData> data { get; set; } }
+
 
         public class ChampionData
         {
@@ -46,6 +53,12 @@ namespace LolWpfApp
         private string token;
         private HttpClient lcuClient;
 
+        private List<ChampionRunes> savedPresets = new List<ChampionRunes>();
+        private string configPath = "runes_config.json";
+        private Dictionary<int, int> runeRowsMapping = new Dictionary<int, int>();
+        private int currentPrimaryStyleId = 0;
+        private int currentSecondaryStyleId = 0;
+        private List<int> currentSelectedPerks = Enumerable.Repeat(0, 9).ToList();
 
         // hierarchia rarity do sortowania
         private readonly Dictionary<string, int> rarityRank = new Dictionary<string, int>
@@ -221,6 +234,37 @@ namespace LolWpfApp
             {
                 Output.Text = ex.ToString();
             }
+            LoadPathIcons();
+            LoadShardsUI();
+
+            // koniec MainWindow_Loaded
+        }
+        private async void LoadShards()
+        {
+            // Statystyki są zawsze takie same
+            int[][] shards = {
+        new[] { 5008, 5005, 5007 }, // Ofensywne
+        new[] { 5008, 5002, 5003 }, // Elastyczne
+        new[] { 5001, 5002, 5003 }  // Defensywne
+    };
+            UniformGrid[] shardRows = { ShardRow1, ShardRow2, ShardRow3 };
+
+            for (int i = 0; i < 3; i++)
+            {
+                foreach (int id in shards[i])
+                {
+                    var btn = new Button { Tag = id, Width = 35, Height = 35, Margin = new Thickness(2) };
+                    // Ikony shardów są w stałym miejscu
+                    btn.Content = new Image { Source = await GetLcuImage($"/lol-game-data/assets/v1/perk-images/statmods/statmod{id}icon.png") };
+                    btn.Click += (s, e) => {
+                        int selId = (int)((Button)s).Tag;
+                        // Shardy zapisujemy w slotach 6, 7, 8
+                        // ... logika zapisu ...
+                        RefreshRuneUI();
+                    };
+                    shardRows[i].Children.Add(btn);
+                }
+            }
         }
 
         private void SkinsListColumnHeader_Click(object sender, RoutedEventArgs e)
@@ -307,10 +351,6 @@ namespace LolWpfApp
         {
             var btn = sender as System.Windows.Controls.Primitives.ToggleButton;
             if (btn?.IsChecked != true) return;
-
-            string pickId = "41"; // Potem podmienimy na ComboBox
-            string banId = "77";
-
             await Task.Run(async () =>
             {
                 while (true)
@@ -403,66 +443,408 @@ namespace LolWpfApp
 
 
         }
-        private void AddPick_Click(object sender, RoutedEventArgs e)
-        {
-            if (AllChampsCombo.SelectedItem is ChampionInfo champ && !PickPriorityList.Items.Contains(champ))
-                PickPriorityList.Items.Add(champ);
-        }
 
-        private void AddBan_Click(object sender, RoutedEventArgs e)
-        {
-            if (AllChampsCombo.SelectedItem is ChampionInfo champ && !BanPriorityList.Items.Contains(champ))
-                BanPriorityList.Items.Add(champ);
-        }
 
-        private void RemovePick_Click(object sender, RoutedEventArgs e) => PickPriorityList.Items.Remove(PickPriorityList.SelectedItem);
-        private void RemoveBan_Click(object sender, RoutedEventArgs e) => BanPriorityList.Items.Remove(BanPriorityList.SelectedItem);
+
 
 
         // WYŚWIETLANIE PORTRETU
         private List<ChampionInfo> sortedAll; // Pole klasy na górze
-        private async void SetChampImageFromLCU(int champId)
+
+        // --- RUNE EDITOR LOGIC ---
+        private async void Path_Click(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as Button;
+            int styleId = int.Parse(btn.Tag.ToString());
+            if (btn == null || lcuClient == null) return;
+
+            bool isPrimary = ((UniformGrid)btn.Parent).Name == "PrimaryPathSelector";
+
+            // Blokujemy UI tylko na moment pobrania głównej listy
+            if (isPrimary)
+            {        // Jeśli nowa główna == aktualna poboczna, resetujemy poboczną
+                if (styleId == currentSecondaryStyleId)
+                {
+                    currentSecondaryStyleId = 0;
+                    currentSelectedPerks[4] = 0;
+                    currentSelectedPerks[5] = 0;
+                    SecondaryTreePanel.Visibility = Visibility.Collapsed;
+                    // Odznaczamy wszystkie ikony w pobocznym selektorze (C#)
+                }
+                currentPrimaryStyleId = styleId;
+                PrimaryTreePanel.Visibility = Visibility.Visible;
+                // Czyścimy rzędy główne (0-3)
+                for (int i = 0; i < 4; i++) currentSelectedPerks[i] = 0;
+            }
+            else
+            {
+                if (styleId == currentPrimaryStyleId) return;
+                currentSecondaryStyleId = styleId;
+                SecondaryTreePanel.Visibility = Visibility.Visible;
+                currentSelectedPerks[4] = 0;
+                currentSelectedPerks[5] = 0;
+            }
+            // Wywołujemy odświeżanie dostępności ikon w selektorach
+            UpdatePathAvailability();
+
+            try
+            {
+                // 1. POBIERZ WSZYSTKIE DANE JEDNYM STRZAŁEM
+                var stylesRes = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-perks/v1/styles");
+                var perksRes = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-perks/v1/perks");
+
+                var allPerks = JsonDocument.Parse(perksRes).RootElement.EnumerateArray().ToDictionary(x => x.GetProperty("id").GetInt32());
+                var style = JsonDocument.Parse(stylesRes).RootElement.EnumerateArray().First(s => s.GetProperty("id").GetInt32() == styleId);
+                var slots = style.GetProperty("slots").EnumerateArray().ToList();
+
+                // Wybieramy odpowiednie rzędy z XAML
+                UniformGrid[] rows = isPrimary ? new[] { Row0, Row1, Row2, Row3 } : new[] { SecRow1, SecRow2, SecRow3 };
+
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    rows[i].Children.Clear();
+
+                    // KLUCZ: Jeśli to poboczne drzewko, bierzemy sloty od 1 do 3 (pomijamy Keystone na indeksie 0)
+                    int slotIndex = isPrimary ? i : i + 1;
+                    var perks = slots[slotIndex].GetProperty("perks").EnumerateArray();
+
+                    foreach (var perkIdProp in perks)
+                    {
+                        int pId = perkIdProp.GetInt32();
+
+                        // Zapisujemy mapowanie rzędu (0,1,2,3 dla głównego | 1,2,3 dla pobocznego)
+                        runeRowsMapping[pId] = slotIndex;
+
+                        if (allPerks.TryGetValue(pId, out var perkData))
+                        {
+                            var rBtn = new Button { Tag = pId, Width = 45, Height = 45, Margin = new Thickness(2), Background = System.Windows.Media.Brushes.Transparent };
+                            string iconPath = perkData.GetProperty("iconPath").GetString();
+
+                            // Ładowanie obrazka z Twojej funkcji GetLcuImage
+                            var img = new Image { Source = await GetLcuImage(iconPath) };
+                            rBtn.Content = img;
+
+                            rBtn.Click += (s, ev) => {
+                                int selId = (int)((Button)s).Tag;
+                                int row = GetRuneRow(selId); // Używamy Twojej funkcji do pobrania rzędu ze słownika
+
+                                if (isPrimary)
+                                {
+                                    currentSelectedPerks[row] = selId;
+                                }
+                                else
+                                {
+                                    HandleSecondarySelection(selId, row);
+                                }
+                                RefreshRuneUI();
+                            };
+                            rows[i].Children.Add(rBtn);
+                        }
+                    }
+                }
+                RefreshRuneUI();
+            }
+            catch (Exception ex) { MessageBox.Show("Błąd ładowania: " + ex.Message); }
+
+            UpdatePathAvailability();
+        }
+        private int GetRuneRow(int runeId)
+        {
+            // Sprawdza w naszym słowniku (mappie), w którym rzędzie (0-3) jest ta runa
+            if (runeRowsMapping.ContainsKey(runeId))
+            {
+                return runeRowsMapping[runeId];
+            }
+            return -1;
+        }
+
+        private void HandleSecondarySelection(int rId, int row)
+        {
+            int r1 = runeRowsMapping.ContainsKey(currentSelectedPerks[4]) ? runeRowsMapping[currentSelectedPerks[4]] : -1;
+            int r2 = runeRowsMapping.ContainsKey(currentSelectedPerks[5]) ? runeRowsMapping[currentSelectedPerks[5]] : -1;
+            if (row == r1) currentSelectedPerks[4] = rId;
+            else if (row == r2) currentSelectedPerks[5] = rId;
+            else { currentSelectedPerks[4] = currentSelectedPerks[5]; currentSelectedPerks[5] = rId; }
+        }
+
+        private void RefreshRuneUI()
+        {
+            // 1. GŁÓWNE DRZEWKO (Sloty 0-3)
+            UniformGrid[] primaryRows = { Row0, Row1, Row2, Row3 };
+            for (int i = 0; i < primaryRows.Length; i++)
+            {
+                if (primaryRows[i] == null) continue;
+                foreach (Button btn in primaryRows[i].Children)
+                {
+                    // Sprawdzamy czy ID przycisku zgadza się z ID w slocie odpowiadającym temu rzędowi
+                    bool isSelected = currentSelectedPerks[i] == (int)btn.Tag;
+                    btn.BorderBrush = isSelected ? System.Windows.Media.Brushes.Gold : System.Windows.Media.Brushes.Transparent;
+                    btn.BorderThickness = new Thickness(isSelected ? 2 : 0);
+                }
+            }
+
+            // 2. POBOCZNE DRZEWKO (Sloty 4-5)
+            UniformGrid[] secondaryRows = { SecRow1, SecRow2, SecRow3 };
+            foreach (var row in secondaryRows)
+            {
+                if (row == null) continue;
+                foreach (Button btn in row.Children)
+                {
+                    // Tutaj używamy Contains, bo te 2 runy mogą być w dowolnych 2 z 3 rzędów
+                    bool isSelected = (currentSelectedPerks[4] == (int)btn.Tag || currentSelectedPerks[5] == (int)btn.Tag);
+                    btn.BorderBrush = isSelected ? System.Windows.Media.Brushes.Gold : System.Windows.Media.Brushes.Transparent;
+                    btn.BorderThickness = new Thickness(isSelected ? 2 : 0);
+                }
+            }
+
+            // 3. STATYSTYKI / SHARDY (Sloty 6-8)
+            UniformGrid[] shardRows = { ShardRow1, ShardRow2, ShardRow3 };
+            for (int i = 0; i < 3; i++)
+            {
+                if (shardRows[i] == null) continue;
+                int targetSlot = 6 + i; // Odpowiada slotom 6, 7, 8
+                foreach (Button btn in shardRows[i].Children)
+                {
+                    bool isSelected = currentSelectedPerks[targetSlot] == (int)btn.Tag;
+                    btn.BorderBrush = isSelected ? System.Windows.Media.Brushes.Gold : System.Windows.Media.Brushes.Transparent;
+                    btn.BorderThickness = new Thickness(isSelected ? 2 : 0);
+                }
+            }
+        }
+
+
+
+        private async Task<BitmapImage> GetLcuImage(string path)
         {
             try
             {
-                // Link do ikonki prosto z Twojego działającego klienta gry
-                string url = $"https://127.0.0.1:{port}/lol-game-data/assets/v1/champion-icons/{champId}.png";
-
-                using (var request = new HttpRequestMessage(HttpMethod.Get, url))
+                var res = await lcuClient.GetAsync($"https://127.0.0.1:{port}{path.ToLower()}");
+                if (res.IsSuccessStatusCode)
                 {
-                    // Dodajemy token (ten sam co w lcuClient)
-                    var auth = Convert.ToBase64String(Encoding.ASCII.GetBytes($"riot:{token}"));
-                    request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", auth);
+                    var bmp = new BitmapImage(); bmp.BeginInit(); bmp.StreamSource = new MemoryStream(await res.Content.ReadAsByteArrayAsync()); bmp.CacheOption = BitmapCacheOption.OnLoad; bmp.EndInit(); return bmp;
+                }
+            }
+            catch { }
+            return null;
+        }
 
-                    var response = await lcuClient.SendAsync(request);
-                    if (response.IsSuccessStatusCode)
+        private void SaveRunePreset_Click(object sender, RoutedEventArgs e)
+        {
+            if (RuneChampCombo.SelectedValue is int id)
+            {
+                // Sprawdź czy jakikolwiek slot jest pusty (równy 0)
+                if (currentSelectedPerks.Any(perkId => perkId == 0) || currentPrimaryStyleId == 0 || currentSecondaryStyleId == 0)
+                {
+                    RuneStatusText.Text = "BŁĄD: Wybierz wszystkie 9 run przed zapisem!";
+                    RuneStatusText.Foreground = System.Windows.Media.Brushes.Red;
+                    return;
+                }
+
+                // Jeśli wszystko wybrane - zapisujemy
+                var preset = new ChampionRunes
+                {
+                    ChampionId = id,
+                    PrimaryStyleId = currentPrimaryStyleId,
+                    SubStyleId = currentSecondaryStyleId,
+                    SelectedPerks = new List<int>(currentSelectedPerks)
+                };
+
+                savedPresets.RemoveAll(x => x.ChampionId == id);
+                savedPresets.Add(preset);
+                File.WriteAllText(configPath, JsonSerializer.Serialize(savedPresets));
+
+                RuneStatusText.Text = "Zestaw zapisany pomyślnie!";
+                RuneStatusText.Foreground = System.Windows.Media.Brushes.LightGreen;
+            }
+        }
+
+
+        private async Task ApplySavedRunes(int id)
+        {
+            var p = savedPresets.FirstOrDefault(x => x.ChampionId == id);
+            if (p != null) try
+                {
+                    var page = JsonDocument.Parse(await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-perks/v1/currentpage")).RootElement;
+                    var data = new { primaryStyleId = p.PrimaryStyleId, subStyleId = p.SubStyleId, selectedPerks = p.SelectedPerks, current = true };
+                    await lcuClient.PutAsync($"https://127.0.0.1:{port}/lol-perks/v1/pages/{page.GetProperty("id").GetInt32()}", new StringContent(JsonSerializer.Serialize(data), Encoding.UTF8, "application/json"));
+                }
+                catch { }
+        }
+
+        // --- HELPERS ---
+        private void RuneChampCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (RuneChampCombo.SelectedValue is int id)
+            {
+                SetChampImageFromLCU(id);
+
+                // Szukamy zapisanego presetu
+                var preset = savedPresets.FirstOrDefault(x => x.ChampionId == id);
+                if (preset != null)
+                {
+                    // Ładujemy dane do zmiennych
+                    currentPrimaryStyleId = preset.PrimaryStyleId;
+                    currentSecondaryStyleId = preset.SubStyleId;
+                    currentSelectedPerks = new List<int>(preset.SelectedPerks);
+
+                    // Wywołujemy generowanie przycisków dla zapisanych ścieżek
+                    SimulatePathClick(currentPrimaryStyleId, true);
+                    SimulatePathClick(currentSecondaryStyleId, false);
+
+                    RuneStatusText.Text = "Załadowano zapisany zestaw.";
+                    RuneStatusText.Foreground = System.Windows.Media.Brushes.Green;
+                }
+                else
+                {
+                    // Resetujemy edytor jeśli brak zapisu
+                    ResetRuneEditor();
+                    RuneStatusText.Text = "Brak zapisanych run dla tego championa.";
+                    RuneStatusText.Foreground = System.Windows.Media.Brushes.Orange;
+                }
+                RefreshRuneUI();
+            }
+        }
+
+        // Funkcje pomocnicze
+        private void SimulatePathClick(int styleId, bool isPrimary)
+        {
+            var selector = isPrimary ? PrimaryPathSelector : SecondaryPathSelector;
+            var btn = selector.Children.OfType<Button>().FirstOrDefault(b => b.Tag?.ToString() == styleId.ToString());
+            if (btn != null) Path_Click(btn, new RoutedEventArgs());
+        }
+
+        private void ResetRuneEditor()
+        {
+            currentPrimaryStyleId = 0;
+            currentSecondaryStyleId = 0;
+            currentSelectedPerks = Enumerable.Repeat(0, 9).ToList();
+            PrimaryTreePanel.Visibility = Visibility.Collapsed;
+            SecondaryTreePanel.Visibility = Visibility.Collapsed;
+            UpdatePathAvailability();
+        }
+
+        private async void SetChampImageFromLCU(int id)
+        {
+            SelectedChampImage.Source = await GetLcuImage($"/lol-game-data/assets/v1/champion-icons/{id}.png");
+        }
+        private async void LoadShardsUI()
+        {
+            // Mapa: ID statystyki -> Nazwa pliku JPG/PNG (bez "statmods" na początku, bo dodamy to w ścieżce)
+            var shardNames = new Dictionary<int, string>
+    {
+        { 5008, "adaptiveforceicon" },
+        { 5005, "attackspeedicon" },
+        { 5007, "cdrscalingicon" },      // Skill Haste / CDR
+        { 5002, "armoricon" },           // Dodaj jeśli masz, lub użyj health
+        { 5003, "magicresicon" },        // Dodaj jeśli masz
+        { 5001, "healthscalingicon" },   // Zdrowie skalowane
+        { 5011, "healthplusicon" },      // Zdrowie stałe
+        { 5010, "tenacityicon" },        // Nieustępliwość
+        { 5013, "movementspeedicon" }    // Prędkość ruchu
+    };
+
+            int[][] shards = {
+        new[] { 5008, 5005, 5007 }, // Rząd 1
+        new[] { 5008, 5013, 5001 }, // Rząd 2 (np. Adaptive, MS, Tenacity)
+        new[] { 5011, 5010, 5001 }  // Rząd 3 (np. Health+, Health Scaling, Armor)
+    };
+
+            UniformGrid[] rows = { ShardRow1, ShardRow2, ShardRow3 };
+
+            for (int i = 0; i < 3; i++)
+            {
+                rows[i].Children.Clear();
+                foreach (int sId in shards[i])
+                {
+                    var btn = new Button { Tag = sId, Width = 35, Height = 35, Margin = new Thickness(2), Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0) };
+
+                    // Budujemy ścieżkę na podstawie Twojego znaleziska
+                    string fileName = shardNames.ContainsKey(sId) ? shardNames[sId] : "adaptiveforceicon";
+                    string shardPath = $"/lol-game-data/assets/v1/perk-images/statmods/statmods{fileName}.png";
+
+                    var imgSource = await GetLcuImage(shardPath);
+
+                    if (imgSource != null)
                     {
-                        var stream = await response.Content.ReadAsStreamAsync();
-                        var bitmap = new BitmapImage();
-                        bitmap.BeginInit();
-                        bitmap.StreamSource = stream;
-                        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                        bitmap.EndInit();
+                        btn.Content = new Image { Source = imgSource };
+                    }
+                    else
+                    {
+                        // Fallback do Community Dragon z nową ścieżką
+                        string webUrl = $"https://raw.communitydragon.org{fileName}.png";
+                        btn.Content = new Image { Source = new BitmapImage(new Uri(webUrl)) };
+                    }
 
-                        SelectedChampImage.Source = bitmap;
+                    int rowIndex = i;
+                    btn.Click += (s, e) => {
+                        // Zapisujemy ID do odpowiedniego slotu (6, 7 lub 8)
+                        currentSelectedPerks[6 + rowIndex] = sId;
+                        RefreshRuneUI();
+                    };
+                    rows[i].Children.Add(btn);
+                }
+            }
+        }
+
+
+        private void AddPick_Click(object s, RoutedEventArgs e) { if (AllChampsCombo.SelectedItem is ChampionInfo c) PickPriorityList.Items.Add(c); }
+        private void AddBan_Click(object s, RoutedEventArgs e) { if (AllChampsCombo.SelectedItem is ChampionInfo c) BanPriorityList.Items.Add(c); }
+        private void RemovePick_Click(object s, RoutedEventArgs e) => PickPriorityList.Items.Remove(PickPriorityList.SelectedItem);
+        private void RemoveBan_Click(object s, RoutedEventArgs e) => BanPriorityList.Items.Remove(BanPriorityList.SelectedItem);
+        private async void LoadPathIcons()
+        {
+            // Mapa ID -> Nazwa pliku w Twoim kliencie gry
+            var paths = new Dictionary<int, string> {
+                { 8000, "7201_precision" },
+                { 8100, "7200_domination" },
+                { 8200, "7202_sorcery" },
+                { 8400, "7204_resolve" },
+                { 8300, "7203_whimsy" }
+            };
+
+            var selectors = new[] { PrimaryPathSelector, SecondaryPathSelector };
+
+            foreach (var selector in selectors)
+            {
+                if (selector == null) continue;
+                foreach (Button btn in selector.Children)
+                {
+                    if (btn.Tag != null && int.TryParse(btn.Tag.ToString(), out int id))
+                    {
+                        // Ścieżka ZAWSZE działająca w LCU
+                        string lcuPath = $"/lol-game-data/assets/v1/perk-images/styles/{paths[id]}.png";
+
+                        var img = btn.Content as Image;
+                        if (img != null)
+                        {
+                            img.Source = await GetLcuImage(lcuPath);
+                        }
                     }
                 }
             }
-            catch { SelectedChampImage.Source = null; }
         }
-
-        private void RuneChampCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void UpdatePathAvailability()
         {
-            if (RuneChampCombo.SelectedValue is int champId)
+            // Sprawdzamy przyciski w pobocznym selektorze
+            foreach (Button btn in SecondaryPathSelector.Children)
             {
-                SetChampImageFromLCU(champId);
+                int styleId = int.Parse(btn.Tag.ToString());
+
+                // Wyłączamy przycisk, jeśli ta ścieżka jest już wybrana jako główna
+                if (styleId == currentPrimaryStyleId)
+                {
+                    btn.IsEnabled = false;
+                    btn.Opacity = 0.3; // Wizualne wyszarzenie
+                }
+                else
+                {
+                    btn.IsEnabled = true;
+                    btn.Opacity = 1.0;
+                }
             }
         }
-        private void SaveRunePreset_Click(object sender, RoutedEventArgs e)
-        {
-            // Tutaj dodamy logikę zapisu Twojego wyboru run do pliku JSON
-            MessageBox.Show("Zapisywanie run w przygotowaniu...");
-        }
 
+
+        // TU FUNKCJE
     }
 }

@@ -1,7 +1,7 @@
 ﻿<Window x:Class="LolWpfApp.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="LoL Ultimate Tool" Height="700" Width="900" Background="#1E1E1E">
+        Title="MyLolApp" Height="700" Width="900" Background="#1E1E1E">
     <Window.Resources>
         <!-- Styl dla tekstów i przycisków, aby wyglądały nowocześnie -->
         <Style TargetType="TextBlock">
@@ -74,9 +74,10 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
+                    <!-- LEWY PANEL -->
                     <Border Grid.Column="0" BorderBrush="Gray" BorderThickness="0,0,1,0" Margin="0,0,10,0">
                         <StackPanel>
-                            <TextBlock Text="Wybierz championa:" Margin="0,0,0,5"/>
+                            <TextBlock Text="Wybierz championa:" Margin="0,0,0,5" Foreground="White"/>
                             <ComboBox x:Name="RuneChampCombo" DisplayMemberPath="name" SelectedValuePath="id" SelectionChanged="RuneChampCombo_SelectionChanged"/>
 
                             <!-- PORTRET CHAMPIONA -->
@@ -84,13 +85,82 @@
                                 <Image x:Name="SelectedChampImage" Width="120" Height="120" Stretch="UniformToFill"/>
                             </Border>
 
-                            <Button Content="ZAPISZ RUNY" Click="SaveRunePreset_Click" Height="40" Background="DarkGreen" Foreground="White"/>
+                            <Button Content="ZAPISZ RUNY" Click="SaveRunePreset_Click" Height="40" Background="DarkGreen" Foreground="White" FontWeight="Bold"/>
+                            <TextBlock x:Name="RuneStatusText" Text="Wybierz postać, aby edytować" Margin="0,10" Foreground="Gray" TextAlignment="Center"/>
                         </StackPanel>
                     </Border>
 
+                    <!-- PRAWY PANEL: DRZEWKO -->
                     <ScrollViewer Grid.Column="1">
-                        <StackPanel x:Name="RuneEditorUI">
-                            <!-- Tu kod C# wygeneruje ikonki -->
+                        <StackPanel x:Name="RuneEditorUI" Margin="10,0,0,0">
+
+                            <!-- 1. ŚCIEŻKA GŁÓWNA -->
+                            <TextBlock Text="ŚCIEŻKA GŁÓWNA" FontWeight="Bold" Foreground="Gold" Margin="0,0,0,5"/>
+                            <UniformGrid x:Name="PrimaryPathSelector" Columns="5" Height="60">
+                                <Button Click="Path_Click" Tag="8000" Background="Transparent" BorderThickness="0">
+                                    <Image x:Name="Img8000" Width="40"/>
+                                </Button>
+                                <Button Click="Path_Click" Tag="8100" Background="Transparent" BorderThickness="0">
+                                    <Image x:Name="Img8100" Width="40"/>
+                                </Button>
+                                <Button Click="Path_Click" Tag="8200" Background="Transparent" BorderThickness="0">
+                                    <Image x:Name="Img8200" Width="40"/>
+                                </Button>
+                                <Button Click="Path_Click" Tag="8400" Background="Transparent" BorderThickness="0">
+                                    <Image x:Name="Img8400" Width="40"/>
+                                </Button>
+                                <Button Click="Path_Click" Tag="8300" Background="Transparent" BorderThickness="0">
+                                    <Image x:Name="Img8300" Width="40"/>
+                                </Button>
+                            </UniformGrid>
+
+
+                            <!-- RZĘDY RUN GŁÓWNYCH -->
+                            <StackPanel x:Name="PrimaryTreePanel" Margin="0,10,0,0" Visibility="Collapsed">
+                                <UniformGrid x:Name="Row0" Columns="4" Margin="0,5"/>
+                                <UniformGrid x:Name="Row1" Columns="3" Margin="0,5"/>
+                                <UniformGrid x:Name="Row2" Columns="3" Margin="0,5"/>
+                                <UniformGrid x:Name="Row3" Columns="3" Margin="0,5"/>
+                            </StackPanel>
+
+                            <Separator Margin="0,15" Background="#444"/>
+
+                            <!-- 2. ŚCIEŻKA POBOCZNA -->
+                            <TextBlock Text="ŚCIEŻKA POBOCZNA" FontWeight="Bold" Foreground="Silver" Margin="0,0,0,5"/>
+                            <UniformGrid x:Name="SecondaryPathSelector" Columns="5" Height="50">
+                                <!-- Wklej to do SecondaryPathSelector w XAML -->
+                                <Button Click="Path_Click" Tag="8000">
+                                    <Image Source="https://raw.communitydragon.org" Width="30"/>
+                                </Button>
+                                <Button Click="Path_Click" Tag="8100">
+                                    <Image Source="https://raw.communitydragon.org" Width="30"/>
+                                </Button>
+                                <Button Click="Path_Click" Tag="8200">
+                                    <Image Source="https://raw.communitydragon.org" Width="30"/>
+                                </Button>
+                                <Button Click="Path_Click" Tag="8400">
+                                    <Image Source="https://raw.communitydragon.org" Width="30"/>
+                                </Button>
+                                <Button Click="Path_Click" Tag="8300">
+                                    <Image Source="https://raw.communitydragon.org" Width="30"/>
+                                </Button>
+
+                            </UniformGrid>
+
+                            <StackPanel x:Name="SecondaryTreePanel" Margin="0,10,0,0" Visibility="Collapsed">
+                                <UniformGrid x:Name="SecRow1" Columns="3" Margin="0,5"/>
+                                <UniformGrid x:Name="SecRow2" Columns="3" Margin="0,5"/>
+                                <UniformGrid x:Name="SecRow3" Columns="3" Margin="0,5"/>
+                            </StackPanel>
+
+                            <Separator Margin="0,15" Background="#444"/>
+
+                            <!-- 3. STATYSTYKI -->
+                            <TextBlock Text="STATYSTYKI" FontWeight="Bold" Foreground="White" Margin="0,0,0,5"/>
+                            <UniformGrid x:Name="ShardRow1" Columns="3" Margin="0,2"/>
+                            <UniformGrid x:Name="ShardRow2" Columns="3" Margin="0,2"/>
+                            <UniformGrid x:Name="ShardRow3" Columns="3" Margin="0,2"/>
+
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>
