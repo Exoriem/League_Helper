@@ -546,7 +546,6 @@ namespace LolWpfApp
             }
             catch (Exception ex) { MessageBox.Show("Błąd ładowania: " + ex.Message); }
 
-            UpdatePathAvailability();
         }
         private int GetRuneRow(int runeId)
         {
