@@ -194,7 +194,6 @@ namespace LolWpfApp
                         {
                             int id = champ.GetProperty("id").GetInt32();
                             string name = champ.GetProperty("name").GetString();
-                            bool isOwned = champ.GetProperty("ownership").GetProperty("owned").GetBoolean();
 
                             // ID 0 lub ujemne to zazwyczaj błędy/puste sloty
                             if (id > 0)
@@ -206,11 +205,7 @@ namespace LolWpfApp
                         var sortedChamps = allChampsList.OrderBy(c => c.name).ToList();
 
                         // 3. Przypisujemy do ComboBoxów
-                        PickCombo.ItemsSource = sortedChamps;
-                        BanCombo.ItemsSource = sortedChamps;
-
-                        PickCombo.SelectedIndex = 0;
-                        BanCombo.SelectedIndex = 0;
+                        AllChampsCombo.ItemsSource = sortedChamps;
                     }
                     catch (Exception ex)
                     {
@@ -278,12 +273,23 @@ namespace LolWpfApp
                             {
                                 var content = await res.Content.ReadAsStringAsync();
                                 using var doc = JsonDocument.Parse(content);
+                                var root = doc.RootElement;
 
-                                // Jeśli status to "InProgress", akceptujemy
-                                if (doc.RootElement.GetProperty("playerResponse").GetString() == "None")
+                                // KLUCZOWA POPRAWKA:
+                                // 1. Sprawdzamy czy państwo (state) to "InProgress" - czyli okno akceptacji faktycznie jest na ekranie.
+                                // 2. Sprawdzamy czy nasza odpowiedź to nadal "None" - czyli jeszcze nie zaakceptowaliśmy.
+
+                                string state = root.GetProperty("state").GetString();
+                                string playerResponse = root.GetProperty("playerResponse").GetString();
+
+                                if (state == "InProgress" && playerResponse == "None")
                                 {
-                                    await lcuClient.PostAsync($"https://127.0.0.1:{port}/lol-matchmaking/v1/ready-check/accept", null);
-                                    Dispatcher.Invoke(() => Output.Text = "Mecz zaakceptowany!");
+                                    var acceptRes = await lcuClient.PostAsync($"https://127.0.0.1:{port}/lol-matchmaking/v1/ready-check/accept", null);
+
+                                    if (acceptRes.IsSuccessStatusCode)
+                                    {
+                                        Dispatcher.Invoke(() => Output.Text = "Mecz zaakceptowany!");
+                                    }
                                 }
                             }
                         }
@@ -307,18 +313,17 @@ namespace LolWpfApp
                 while (true)
                 {
                     bool stillEnabled = false;
-                    int pId = 0, bId = 0;
+                    List<int> pickIds = new List<int>();
+                    List<int> banIds = new List<int>();
 
-                    // Pobieramy aktualnie wybrane ID z ComboBoxów
                     Dispatcher.Invoke(() => {
                         stillEnabled = AutoPickToggleButton.IsChecked ?? false;
-                        // (int) przekonwertuje SelectedValue na numer ID przypisany w XAML
-                        pId = (int)(PickCombo.SelectedValue ?? 0);
-                        bId = (int)(BanCombo.SelectedValue ?? 0);
+                        // Pobieramy wszystkie ID z ListBoxów w kolejności
+                        pickIds = PickPriorityList.Items.Cast<ChampionInfo>().Select(x => x.id).ToList();
+                        banIds = BanPriorityList.Items.Cast<ChampionInfo>().Select(x => x.id).ToList();
                     });
 
                     if (!stillEnabled) break;
-                    if (lcuClient == null) { await Task.Delay(2000); continue; }
 
                     try
                     {
@@ -329,43 +334,58 @@ namespace LolWpfApp
                             int myCellId = session.GetProperty("localPlayerCellId").GetInt32();
                             var actions = session.GetProperty("actions");
 
+                            // Pobierz aktualne bany i picki z lobby (aby wiedzieć co jest zajęte)
+                            var lockedIds = new HashSet<int>();
+
+                            // Sprawdź bany
+                            foreach (var actionGroup in actions.EnumerateArray())
+                                foreach (var action in actionGroup.EnumerateArray())
+                                    if (action.GetProperty("completed").GetBoolean())
+                                        lockedIds.Add(action.GetProperty("championId").GetInt32());
+
+                            // Sprawdź picki obu drużyn
+                            foreach (var player in session.GetProperty("myTeam").EnumerateArray())
+                                lockedIds.Add(player.GetProperty("championId").GetInt32());
+                            foreach (var player in session.GetProperty("theirTeam").EnumerateArray())
+                                lockedIds.Add(player.GetProperty("championId").GetInt32());
+
                             foreach (var group in actions.EnumerateArray())
                             {
                                 foreach (var act in group.EnumerateArray())
                                 {
                                     int actorCellId = act.GetProperty("actorCellId").GetInt32();
                                     bool completed = act.GetProperty("completed").GetBoolean();
+                                    bool isInProgress = act.GetProperty("isInProgress").GetBoolean();
                                     string type = act.GetProperty("type").GetString();
                                     int actId = act.GetProperty("id").GetInt32();
-                                    bool isInProgress = act.GetProperty("isInProgress").GetBoolean();
 
                                     if (actorCellId == myCellId && !completed)
                                     {
-                                        // 1. Obsługa BANOWANIA (tylko gdy faza banów jest aktywna)
+                                        int finalId = 0;
+
                                         if (type == "ban" && isInProgress)
                                         {
-                                            var body = new { championId = bId, completed = true };
-                                            var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
-                                            await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}", content);
-                                        }
-
-                                        // 2. Obsługa PICKOWANIA (Intent ORAZ właściwy Pick)
-                                        if (type == "pick")
-                                        {
-                                            // Jeśli to faza INTENT (isInProgress jest zazwyczaj false dla picka podczas banów, 
-                                            // ale akcja jest dostępna do edycji) LUB właściwy PICK (isInProgress == true)
-
-                                            var body = new { championId = pId, completed = isInProgress };
-                                            // Wyjaśnienie: 
-                                            // completed = false podczas Intent (tylko podświetla)
-                                            // completed = true podczas właściwego Picku (zatwierdza "Lock In")
-
-                                            var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
-                                            await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}", content);
-
-                                            if (isInProgress)
+                                            // BANOWANIE: Tylko gdy trwa (isInProgress)
+                                            finalId = banIds.FirstOrDefault(id => !lockedIds.Contains(id));
+                                            if (finalId > 0)
                                             {
-                                                Dispatcher.Invoke(() => Output.Text = "Postać zatwierdzona (Lock-in)!");
+                                                var body = new { championId = finalId, completed = true };
+                                                var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+                                                await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}", content);
+                                            }
+                                        }
+                                        else if (type == "pick")
+                                        {
+                                            // PICKOWANIE (Intent + Właściwy Pick)
+                                            finalId = pickIds.FirstOrDefault(id => !lockedIds.Contains(id));
+
+                                            if (finalId > 0)
+                                            {
+                                                // KLUCZ: Jeśli trwa nasza kolej (isInProgress), dajemy completed: true (Lock In).
+                                                // Jeśli to tylko faza intencji, dajemy completed: false (tylko podświetla).
+                                                var body = new { championId = finalId, completed = isInProgress };
+                                                var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+                                                await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}", content);
                                             }
                                         }
                                     }
@@ -373,12 +393,31 @@ namespace LolWpfApp
                             }
                         }
                     }
-                    catch { /* Oczekiwanie na lobby */ }
+                    catch { /* Oczekiwanie */ }
                     await Task.Delay(500);
                 }
             });
 
+
+        }
+        private void AddPick_Click(object sender, RoutedEventArgs e)
+        {
+            if (AllChampsCombo.SelectedItem is ChampionInfo champ && !PickPriorityList.Items.Contains(champ))
+                PickPriorityList.Items.Add(champ);
         }
 
+        private void AddBan_Click(object sender, RoutedEventArgs e)
+        {
+            if (AllChampsCombo.SelectedItem is ChampionInfo champ && !BanPriorityList.Items.Contains(champ))
+                BanPriorityList.Items.Add(champ);
+        }
+
+        private void RemovePick_Click(object sender, RoutedEventArgs e) => PickPriorityList.Items.Remove(PickPriorityList.SelectedItem);
+        private void RemoveBan_Click(object sender, RoutedEventArgs e) => BanPriorityList.Items.Remove(BanPriorityList.SelectedItem);
+
+        private void Output_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+
+        }
     }
 }
