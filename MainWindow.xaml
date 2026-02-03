@@ -90,6 +90,7 @@
                         </StackPanel>
                     </Border>
 
+
                     <!-- PRAWY PANEL: DRZEWKO -->
                     <ScrollViewer Grid.Column="1">
                         <StackPanel x:Name="RuneEditorUI" Margin="10,0,0,0">

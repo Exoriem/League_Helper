@@ -615,6 +615,10 @@ namespace LolWpfApp
 
         private async Task<BitmapImage> GetLcuImage(string path)
         {
+            if (lcuClient == null || string.IsNullOrEmpty(port))
+            {
+                return null;
+            }
             try
             {
                 var res = await lcuClient.GetAsync($"https://127.0.0.1:{port}{path.ToLower()}");
