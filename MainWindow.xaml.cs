@@ -27,7 +27,14 @@ namespace LolWpfApp
         public int SubStyleId { get; set; }
         public List<int> SelectedPerks { get; set; }
     }
-
+    public class LcuRunePage
+    {
+        public string name { get; set; }
+        public int primaryStyleId { get; set; }
+        public int subStyleId { get; set; }
+        public List<int> selectedPerkIds { get; set; }
+        public bool current { get; set; }
+    }
     public partial class MainWindow : Window
     {
         public class DataDragonResponse { public Dictionary<string, ChampionData> data { get; set; } }
@@ -98,6 +105,15 @@ namespace LolWpfApp
         {
             try
             {
+                if (File.Exists(configPath))
+                {
+                    var json1 = File.ReadAllText(configPath);
+                    // Używamy CaseInsensitive, bo JSON różnie reaguje na wielkość liter
+                    var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                    savedPresets = JsonSerializer.Deserialize<List<ChampionRunes>>(json1, options) ?? new List<ChampionRunes>();
+
+                    // Opcjonalnie: Załaduj wcześniej dodane championy do list priorytetów, jeśli masz taką logikę
+                }
                 // ===== LOCKFILE =====
                 var lockfile = @"C:\Riot Games\League of Legends\lockfile";
                 string content;
@@ -232,39 +248,12 @@ namespace LolWpfApp
             }
             catch (Exception ex)
             {
-                Output.Text = ex.ToString();
+                Output.Text = "LOL CLIENT NOT FOUND. " + ex.ToString();
             }
             LoadPathIcons();
             LoadShardsUI();
 
             // koniec MainWindow_Loaded
-        }
-        private async void LoadShards()
-        {
-            // Statystyki są zawsze takie same
-            int[][] shards = {
-        new[] { 5008, 5005, 5007 }, // Ofensywne
-        new[] { 5008, 5002, 5003 }, // Elastyczne
-        new[] { 5001, 5002, 5003 }  // Defensywne
-    };
-            UniformGrid[] shardRows = { ShardRow1, ShardRow2, ShardRow3 };
-
-            for (int i = 0; i < 3; i++)
-            {
-                foreach (int id in shards[i])
-                {
-                    var btn = new Button { Tag = id, Width = 35, Height = 35, Margin = new Thickness(2) };
-                    // Ikony shardów są w stałym miejscu
-                    btn.Content = new Image { Source = await GetLcuImage($"/lol-game-data/assets/v1/perk-images/statmods/statmod{id}icon.png") };
-                    btn.Click += (s, e) => {
-                        int selId = (int)((Button)s).Tag;
-                        // Shardy zapisujemy w slotach 6, 7, 8
-                        // ... logika zapisu ...
-                        RefreshRuneUI();
-                    };
-                    shardRows[i].Children.Add(btn);
-                }
-            }
         }
 
         private void SkinsListColumnHeader_Click(object sender, RoutedEventArgs e)
@@ -662,17 +651,64 @@ namespace LolWpfApp
         }
 
 
-        private async Task ApplySavedRunes(int id)
+        private async Task ApplySavedRunes(int champId)
         {
-            var p = savedPresets.FirstOrDefault(x => x.ChampionId == id);
-            if (p != null) try
+            string championName = "x";
+            try
+            {
+                // Najbardziej stabilny punkt dostępu do nazw w LCU
+                var res = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-game-data/assets/v1/champions/{champId}.json");
+                using var doc = JsonDocument.Parse(res);
+                championName = doc.RootElement.GetProperty("name").GetString();
+            }
+            catch
+            {
+                championName = "?";
+            }
+            var p = savedPresets.FirstOrDefault(x => x.ChampionId == champId);
+            if (p == null) return;
+
+            try
+            {
+                // 1. Usuń wszystkie stare strony "BOT:", żeby nie zapchać slotów (max jest kilka stron)
+                var allPagesRaw = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-perks/v1/pages");
+                using var pagesDoc = JsonDocument.Parse(allPagesRaw);
+                foreach (var page in pagesDoc.RootElement.EnumerateArray())
                 {
-                    var page = JsonDocument.Parse(await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-perks/v1/currentpage")).RootElement;
-                    var data = new { primaryStyleId = p.PrimaryStyleId, subStyleId = p.SubStyleId, selectedPerks = p.SelectedPerks, current = true };
-                    await lcuClient.PutAsync($"https://127.0.0.1:{port}/lol-perks/v1/pages/{page.GetProperty("id").GetInt32()}", new StringContent(JsonSerializer.Serialize(data), Encoding.UTF8, "application/json"));
+                    if (page.GetProperty("name").GetString().StartsWith("BOT:") && page.GetProperty("isDeletable").GetBoolean())
+                    {
+                        await lcuClient.DeleteAsync($"https://127.0.0.1:{port}/lol-perks/v1/pages/{page.GetProperty("id").GetInt32()}");
+                    }
                 }
-                catch { }
+
+                // 2. Przygotuj PEŁNY obiekt strony (LCU jest wybredne)
+                var runePage = new LcuRunePage
+                {
+                    name = "Runes: " + championName,
+                    primaryStyleId = p.PrimaryStyleId,
+                    subStyleId = p.SubStyleId,
+                    selectedPerkIds = p.SelectedPerks, // przekazujemy listę intów
+                    current = true
+                };
+                var runePage1 = "{\"name\":\"Ponita\", \"selectedPerkIds\": [8351,8313,8345,8347,8451,8444,5007,5002,5001], \"primaryStyleId\":8300, \"subStyleId\":8400, \"current\": true}";
+
+                var content = new StringContent(JsonSerializer.Serialize(runePage), Encoding.UTF8, "application/json");
+
+                // 3. Wysłanie POST (tworzy nową, aktywną stronę)
+                MessageBox.Show(JsonSerializer.Serialize(runePage));
+                var response = await lcuClient.PostAsync($"https://127.0.0.1:{port}/lol-perks/v1/pages", content);
+
+                if (response.IsSuccessStatusCode)
+                    Dispatcher.Invoke(() => Output.Text = "Runy wysłane do gry!");
+                else
+                {
+                    var err = await response.Content.ReadAsStringAsync();
+                    System.Diagnostics.Debug.WriteLine("Błąd LCU: " + err);
+                }
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("ApplyRunes Error: " + ex.Message); }
         }
+
 
         // --- HELPERS ---
         private async void RuneChampCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -710,12 +746,6 @@ namespace LolWpfApp
         }
 
         // Funkcje pomocnicze
-        private void SimulatePathClick(int styleId, bool isPrimary)
-        {
-            var selector = isPrimary ? PrimaryPathSelector : SecondaryPathSelector;
-            var btn = selector.Children.OfType<Button>().FirstOrDefault(b => b.Tag?.ToString() == styleId.ToString());
-            if (btn != null) Path_Click(btn, new RoutedEventArgs());
-        }
         private async Task LoadRuneTree(int styleId, bool isPrimary)
         {
             if (styleId <= 0) return;
@@ -793,16 +823,16 @@ namespace LolWpfApp
         { 5007, "cdrscalingicon" },      // Skill Haste / CDR
         { 5002, "armoricon" },           // Dodaj jeśli masz, lub użyj health
         { 5003, "magicresicon" },        // Dodaj jeśli masz
-        { 5001, "healthscalingicon" },   // Zdrowie skalowane
-        { 5011, "healthplusicon" },      // Zdrowie stałe
-        { 5010, "tenacityicon" },        // Nieustępliwość
-        { 5013, "movementspeedicon" }    // Prędkość ruchu
+        { 5001, "healthplusicon" },   // Zdrowie skalowane
+        { 5011, "healthscalingicon" },      // Zdrowie stałe
+        { 5013, "tenacityicon" },        // Nieustępliwość
+        { 5010, "movementspeedicon" }    // Prędkość ruchu
     };
 
             int[][] shards = {
         new[] { 5008, 5005, 5007 }, // Rząd 1
-        new[] { 5008, 5013, 5001 }, // Rząd 2 (np. Adaptive, MS, Tenacity)
-        new[] { 5011, 5010, 5001 }  // Rząd 3 (np. Health+, Health Scaling, Armor)
+        new[] { 5008, 5010, 5001 }, // Rząd 2 (np. Adaptive, MS, Tenacity)
+        new[] { 5011, 5013, 5001 }  // Rząd 3 (np. Health+, Health Scaling, Armor)
     };
 
             UniformGrid[] rows = { ShardRow1, ShardRow2, ShardRow3 };
@@ -918,6 +948,67 @@ namespace LolWpfApp
                 }
             }
         }
+        private async void AutoRunesToggleButton_Click(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as ToggleButton;
+            if (btn?.IsChecked != true) return;
+
+            await Task.Run(async () =>
+            {
+                int lastLockedChampId = 0; // Zapobiega ciągłemu wysyłaniu tych samych run
+
+                while (true)
+                {
+                    bool stillOn = false;
+                    Dispatcher.Invoke(() => stillOn = btn.IsChecked ?? false);
+                    if (!stillOn) break;
+
+                    if (lcuClient != null)
+                    {
+                        try
+                        {
+                            var res = await lcuClient.GetAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session");
+                            if (res.IsSuccessStatusCode)
+                            {
+                                var session = JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement;
+                                int myCellId = session.GetProperty("localPlayerCellId").GetInt32();
+
+                                // Szukamy siebie w zespole, aby sprawdzić czy mamy Lock-in
+                                var me = session.GetProperty("myTeam").EnumerateArray()
+                                                .FirstOrDefault(p => p.GetProperty("cellId").GetInt32() == myCellId);
+
+                                int currentChampId = me.GetProperty("championId").GetInt32();
+
+                                // Sprawdzamy czy postać jest zablokowana (poza fazą intent)
+                                // W sesji LCU szukamy akcji 'pick' dla nas, która jest 'completed'
+                                bool isLocked = false;
+                                foreach (var group in session.GetProperty("actions").EnumerateArray())
+                                    foreach (var act in group.EnumerateArray())
+                                        if (act.GetProperty("actorCellId").GetInt32() == myCellId &&
+                                            act.GetProperty("type").GetString() == "pick" &&
+                                            act.GetProperty("completed").GetBoolean())
+                                            isLocked = true;
+
+                                if (isLocked && currentChampId > 0 && currentChampId != lastLockedChampId)
+                                {
+                                    await ApplySavedRunes(currentChampId);
+                                    lastLockedChampId = currentChampId; // Oznaczamy jako załatwione
+                                    Dispatcher.Invoke(() => Output.Text = $"Automatycznie ustawiono runy!");
+                                }
+                            }
+                            else
+                            {
+                                // Jeśli nie ma sesji (koniec draftu), resetujemy ID
+                                lastLockedChampId = 0;
+                            }
+                        }
+                        catch { }
+                    }
+                    await Task.Delay(3000); // Sprawdzaj co sekundę
+                }
+            });
+        }
+
 
 
 

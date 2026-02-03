@@ -19,6 +19,7 @@
                         <StackPanel Orientation="Horizontal" Margin="0,10">
                             <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
                             <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Click="AutoPickToggleButton_Click" Width="150" Height="40"/>
+                            <ToggleButton x:Name="AutoRunesToggleButton" Content="AUTO RUNES" Click="AutoRunesToggleButton_Click" Width="150" Height="40"/>
                         </StackPanel>
                     </StackPanel>
 
