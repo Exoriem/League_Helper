@@ -130,19 +130,19 @@
                             <TextBlock Text="ŚCIEŻKA POBOCZNA" FontWeight="Bold" Foreground="Silver" Margin="0,0,0,5"/>
                             <UniformGrid x:Name="SecondaryPathSelector" Columns="5" Height="50">
                                 <!-- Wklej to do SecondaryPathSelector w XAML -->
-                                <Button Click="Path_Click" Tag="8000">
+                                <Button Click="Path_Click" Tag="8000" Background="Transparent" BorderThickness="0">
                                     <Image Source="https://raw.communitydragon.org" Width="30"/>
                                 </Button>
-                                <Button Click="Path_Click" Tag="8100">
+                                <Button Click="Path_Click" Tag="8100" Background="Transparent" BorderThickness="0">
                                     <Image Source="https://raw.communitydragon.org" Width="30"/>
                                 </Button>
-                                <Button Click="Path_Click" Tag="8200">
+                                <Button Click="Path_Click" Tag="8200" Background="Transparent" BorderThickness="0">
                                     <Image Source="https://raw.communitydragon.org" Width="30"/>
                                 </Button>
-                                <Button Click="Path_Click" Tag="8400">
+                                <Button Click="Path_Click" Tag="8400" Background="Transparent" BorderThickness="0">
                                     <Image Source="https://raw.communitydragon.org" Width="30"/>
                                 </Button>
-                                <Button Click="Path_Click" Tag="8300">
+                                <Button Click="Path_Click" Tag="8300" Background="Transparent" BorderThickness="0">
                                     <Image Source="https://raw.communitydragon.org" Width="30"/>
                                 </Button>
 

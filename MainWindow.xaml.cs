@@ -675,7 +675,7 @@ namespace LolWpfApp
         }
 
         // --- HELPERS ---
-        private void RuneChampCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private async void RuneChampCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (RuneChampCombo.SelectedValue is int id)
             {
@@ -691,8 +691,9 @@ namespace LolWpfApp
                     currentSelectedPerks = new List<int>(preset.SelectedPerks);
 
                     // Wywołujemy generowanie przycisków dla zapisanych ścieżek
-                    SimulatePathClick(currentPrimaryStyleId, true);
-                    SimulatePathClick(currentSecondaryStyleId, false);
+                    await LoadRuneTree(currentPrimaryStyleId, true);
+                    await LoadRuneTree(currentSecondaryStyleId, false);
+                    UpdatePathAvailability();
 
                     RuneStatusText.Text = "Załadowano zapisany zestaw.";
                     RuneStatusText.Foreground = System.Windows.Media.Brushes.Green;
@@ -714,6 +715,58 @@ namespace LolWpfApp
             var selector = isPrimary ? PrimaryPathSelector : SecondaryPathSelector;
             var btn = selector.Children.OfType<Button>().FirstOrDefault(b => b.Tag?.ToString() == styleId.ToString());
             if (btn != null) Path_Click(btn, new RoutedEventArgs());
+        }
+        private async Task LoadRuneTree(int styleId, bool isPrimary)
+        {
+            if (styleId <= 0) return;
+
+            try
+            {
+                // 1. Pobierz dane (identycznie jak w Twoim Path_Click)
+                var stylesRes = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-perks/v1/styles");
+                var perksRes = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-perks/v1/perks");
+
+                var allPerks = JsonDocument.Parse(perksRes).RootElement.EnumerateArray().ToDictionary(x => x.GetProperty("id").GetInt32());
+                var style = JsonDocument.Parse(stylesRes).RootElement.EnumerateArray().First(s => s.GetProperty("id").GetInt32() == styleId);
+                var slots = style.GetProperty("slots").EnumerateArray().ToList();
+
+                // 2. Wybierz kontenery
+                UniformGrid[] rows = isPrimary ? new[] { Row0, Row1, Row2, Row3 } : new[] { SecRow1, SecRow2, SecRow3 };
+                if (isPrimary) PrimaryTreePanel.Visibility = Visibility.Visible;
+                else SecondaryTreePanel.Visibility = Visibility.Visible;
+
+                // 3. Generuj przyciski
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    rows[i].Children.Clear();
+                    int slotIndex = isPrimary ? i : i + 1; // Logika pomijania Keystone w pobocznym
+                    var perks = slots[slotIndex].GetProperty("perks").EnumerateArray();
+
+                    foreach (var perkIdProp in perks)
+                    {
+                        int pId = perkIdProp.GetInt32();
+                        runeRowsMapping[pId] = slotIndex;
+
+                        if (allPerks.TryGetValue(pId, out var perkData))
+                        {
+                            var rBtn = new Button { Tag = pId, Width = 45, Height = 45, Margin = new Thickness(2), Background = System.Windows.Media.Brushes.Transparent };
+                            string iconPath = perkData.GetProperty("iconPath").GetString();
+                            rBtn.Content = new Image { Source = await GetLcuImage(iconPath) };
+
+                            // Logika kliknięcia zostaje taka sama
+                            rBtn.Click += (s, ev) => {
+                                int selId = (int)((Button)s).Tag;
+                                int row = GetRuneRow(selId);
+                                if (isPrimary) currentSelectedPerks[row] = selId;
+                                else HandleSecondarySelection(selId, row);
+                                RefreshRuneUI();
+                            };
+                            rows[i].Children.Add(rBtn);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Błąd LoadRuneTree: " + ex.Message); }
         }
 
         private void ResetRuneEditor()
@@ -828,16 +881,35 @@ namespace LolWpfApp
         }
         private void UpdatePathAvailability()
         {
-            // Sprawdzamy przyciski w pobocznym selektorze
-            foreach (Button btn in SecondaryPathSelector.Children)
-            {
-                int styleId = int.Parse(btn.Tag.ToString());
+            // Obsługujemy oba selektory (Główny i Poboczny)
+            var primaryButtons = PrimaryPathSelector.Children.OfType<Button>().ToList();
+            var secondaryButtons = SecondaryPathSelector.Children.OfType<Button>().ToList();
 
-                // Wyłączamy przycisk, jeśli ta ścieżka jest już wybrana jako główna
-                if (styleId == currentPrimaryStyleId)
+            // 1. OZŁACANIE GŁÓWNEJ ŚCIEŻKI
+            foreach (var btn in primaryButtons)
+            {
+                int styleId = Convert.ToInt32(btn.Tag);
+                bool isSelected = styleId == currentPrimaryStyleId;
+                btn.BorderBrush = isSelected ? System.Windows.Media.Brushes.Gold : System.Windows.Media.Brushes.Transparent;
+                btn.BorderThickness = new Thickness(isSelected ? 2 : 0);
+            }
+
+            // 2. OZŁACANIE I WYSZARZANIE POBOCZNEJ ŚCIEŻKI
+            foreach (var btn in secondaryButtons)
+            {
+                int styleId = Convert.ToInt32(btn.Tag);
+                bool isSelected = styleId == currentSecondaryStyleId;
+                bool isConflict = styleId == currentPrimaryStyleId;
+
+                // Podświetlanie wybranej
+                btn.BorderBrush = isSelected ? System.Windows.Media.Brushes.Gold : System.Windows.Media.Brushes.Transparent;
+                btn.BorderThickness = new Thickness(isSelected ? 2 : 0);
+
+                // Blokowanie tej, która jest już główną
+                if (isConflict)
                 {
                     btn.IsEnabled = false;
-                    btn.Opacity = 0.3; // Wizualne wyszarzenie
+                    btn.Opacity = 0.3;
                 }
                 else
                 {
@@ -846,6 +918,7 @@ namespace LolWpfApp
                 }
             }
         }
+
 
 
         // TU FUNKCJE
