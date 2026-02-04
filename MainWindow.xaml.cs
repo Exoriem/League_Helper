@@ -26,6 +26,9 @@ namespace LolWpfApp
         public int PrimaryStyleId { get; set; }
         public int SubStyleId { get; set; }
         public List<int> SelectedPerks { get; set; }
+        // DODAJEMY TO:
+        public int SpellD { get; set; } = 4; // Domyślnie Flash (ID: 4)
+        public int SpellF { get; set; } = 14; // Domyślnie Ignite (ID: 14)
     }
     public class LcuRunePage
     {
@@ -94,7 +97,86 @@ namespace LolWpfApp
             { "Common", 450 },
             { "Unknown", 0 }
         };
+        private string activeSpellSlot = ""; // "D" lub "F"
 
+        private int selectedSpellD = 4;
+        private int selectedSpellF = 14;
+
+        private async void SelectSpell_Click(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as Button;
+            activeSpellSlot = btn.Tag.ToString(); // Pobieramy D lub F z Tagu
+
+            // Czyścimy i wypełniamy Popup ikonkami
+            SpellSelectorGrid.Children.Clear();
+
+            // Lista najpopularniejszych czarów: Flash, Ignite, Smite, Teleport, Heal, Ghost, Barrier, Exhaust, Cleanse
+            int[] spellIds = { 4, 14, 11, 12, 7, 6, 21, 3, 1 };
+
+            foreach (int sId in spellIds)
+            {
+                var spellBtn = new Button { Width = 45, Height = 45, Margin = new Thickness(2), Tag = sId };
+
+                // SZUKAMY ŚCIEŻKI PO ID
+                var spellInfo = allSpells?.FirstOrDefault(x => x.id == sId);
+                if (spellInfo != null)
+                {
+                    // iconPath z LCU już ma w sobie "/lol-game-data/assets/..."
+                    spellBtn.Content = new Image { Source = await GetLcuImage(spellInfo.iconPath) };
+                }
+
+                spellBtn.Click += (s, ev) => {
+                    int selectedId = (int)((Button)s).Tag;
+                    SetSpell(selectedId);
+                    SpellPopup.IsOpen = false;
+                };
+                SpellSelectorGrid.Children.Add(spellBtn);
+            }
+
+
+            // Ustawiamy miejsce wyskoczenia dymka i otwieramy
+            SpellPopup.PlacementTarget = btn;
+            SpellPopup.IsOpen = true;
+        }
+
+        private async void SetSpell(int spellId)
+        {
+            // 1. Logika zamiany miejscami (Swap)
+            if (activeSpellSlot == "D")
+            {
+                if (selectedSpellF == spellId) // Jeśli wybrany czar jest już na F
+                {
+                    selectedSpellF = selectedSpellD; // Przenieś stary D na F
+                }
+                selectedSpellD = spellId;
+            }
+            else // activeSpellSlot == "F"
+            {
+                if (selectedSpellD == spellId) // Jeśli wybrany czar jest już na D
+                {
+                    selectedSpellD = selectedSpellF; // Przenieś stary F na D
+                }
+                selectedSpellF = spellId;
+            }
+
+            // 2. Odśwież obie ikonki w UI
+            await RefreshSpellIcons();
+        }
+
+        // Osobna metoda do odświeżania ikon (używana też przy wczytywaniu)
+        private async Task RefreshSpellIcons()
+        {
+            if (allSpells == null) return;
+
+            var spellDInfo = allSpells.FirstOrDefault(x => (int)x.id == selectedSpellD);
+            var spellFInfo = allSpells.FirstOrDefault(x => (int)x.id == selectedSpellF);
+
+            if (spellDInfo != null)
+                SpellDImage.Source = await GetLcuImage(spellDInfo.iconPath);
+            if (spellFInfo != null)
+                SpellFImage.Source = await GetLcuImage(spellFInfo.iconPath);
+        }
+        private List<LcuSpellData> allSpells;
         public MainWindow()
         {
             InitializeComponent();
@@ -140,7 +222,12 @@ namespace LolWpfApp
                 var tagLine = json.RootElement.GetProperty("tagLine").GetString();
 
                 Output.Text = $"Nick: {gameName}#{tagLine}";
-
+                try
+                {
+                    var spellsJson = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-game-data/assets/v1/summoner-spells.json");
+                    allSpells = JsonSerializer.Deserialize<List<LcuSpellData>>(spellsJson);
+                }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Summonerspells error: " + ex.Message); }
                 // ===== CDRAGON CLIENT =====
                 var httpClient = new HttpClient();
                 var skinsData = await httpClient.GetStringAsync("https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/skins.json");
@@ -638,7 +725,9 @@ namespace LolWpfApp
                     ChampionId = id,
                     PrimaryStyleId = currentPrimaryStyleId,
                     SubStyleId = currentSecondaryStyleId,
-                    SelectedPerks = new List<int>(currentSelectedPerks)
+                    SelectedPerks = new List<int>(currentSelectedPerks),
+                    SpellD = selectedSpellD,
+                    SpellF = selectedSpellF
                 };
 
                 savedPresets.RemoveAll(x => x.ChampionId == id);
@@ -653,61 +742,62 @@ namespace LolWpfApp
 
         private async Task ApplySavedRunes(int champId)
         {
-            string championName = "x";
-            try
-            {
-                // Najbardziej stabilny punkt dostępu do nazw w LCU
-                var res = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-game-data/assets/v1/champions/{champId}.json");
-                using var doc = JsonDocument.Parse(res);
-                championName = doc.RootElement.GetProperty("name").GetString();
-            }
-            catch
-            {
-                championName = "?";
-            }
             var p = savedPresets.FirstOrDefault(x => x.ChampionId == champId);
             if (p == null) return;
+            string championName = "x";
 
             try
             {
-                // 1. Usuń wszystkie stare strony "BOT:", żeby nie zapchać slotów (max jest kilka stron)
-                var allPagesRaw = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-perks/v1/pages");
-                using var pagesDoc = JsonDocument.Parse(allPagesRaw);
-                foreach (var page in pagesDoc.RootElement.EnumerateArray())
+                // --- 1. USTAWIANIE CZARÓW (PATCH) ---
+                var spellData = new { spell1Id = p.SpellD, spell2Id = p.SpellF };
+                await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/my-selection",
+                    new StringContent(JsonSerializer.Serialize(spellData), Encoding.UTF8, "application/json"));
+
+                // --- 2. EDYCJA AKTUALNEJ STRONY RUN (PUT) ---
+
+                // Pobieramy aktualnie aktywną stronę, żeby znać jej ID
+                var currentPageRaw = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-perks/v1/currentpage");
+                using var pageDoc = JsonDocument.Parse(currentPageRaw);
+                int pageId = pageDoc.RootElement.GetProperty("id").GetInt32();
+
+                // Sprawdzamy nazwę championa
+                try
                 {
-                    if (page.GetProperty("name").GetString().StartsWith("BOT:") && page.GetProperty("isDeletable").GetBoolean())
-                    {
-                        await lcuClient.DeleteAsync($"https://127.0.0.1:{port}/lol-perks/v1/pages/{page.GetProperty("id").GetInt32()}");
-                    }
+                    // Najbardziej stabilny punkt dostępu do nazw w LCU
+                    var res = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-game-data/assets/v1/champions/{champId}.json");
+                    using var doc = JsonDocument.Parse(res);
+                    championName = doc.RootElement.GetProperty("name").GetString();
+                }
+                catch
+                {
+                    championName = "?";
                 }
 
-                // 2. Przygotuj PEŁNY obiekt strony (LCU jest wybredne)
-                var runePage = new LcuRunePage
+                // Tworzymy obiekt edycji - WAŻNE: musi być pełny model strony
+                var editedPage = new
                 {
-                    name = "Runes: " + championName,
+                    name = "RUNES: " + championName,
                     primaryStyleId = p.PrimaryStyleId,
                     subStyleId = p.SubStyleId,
-                    selectedPerkIds = p.SelectedPerks, // przekazujemy listę intów
+                    selectedPerkIds = p.SelectedPerks.ToArray(),
                     current = true
                 };
-                var runePage1 = "{\"name\":\"Ponita\", \"selectedPerkIds\": [8351,8313,8345,8347,8451,8444,5007,5002,5001], \"primaryStyleId\":8300, \"subStyleId\":8400, \"current\": true}";
 
-                var content = new StringContent(JsonSerializer.Serialize(runePage), Encoding.UTF8, "application/json");
+                // Wysyłamy PUT na ID aktualnej strony
+                var putRes = await lcuClient.PutAsync($"https://127.0.0.1:{port}/lol-perks/v1/pages/{pageId}",
+                    new StringContent(JsonSerializer.Serialize(editedPage), Encoding.UTF8, "application/json"));
 
-                // 3. Wysłanie POST (tworzy nową, aktywną stronę)
-                MessageBox.Show(JsonSerializer.Serialize(runePage));
-                var response = await lcuClient.PostAsync($"https://127.0.0.1:{port}/lol-perks/v1/pages", content);
-
-                if (response.IsSuccessStatusCode)
-                    Dispatcher.Invoke(() => Output.Text = "Runy wysłane do gry!");
+                if (putRes.IsSuccessStatusCode)
+                    Dispatcher.Invoke(() => Output.Text = $"Zaktualizowano: {championName}");
                 else
-                {
-                    var err = await response.Content.ReadAsStringAsync();
-                    System.Diagnostics.Debug.WriteLine("Błąd LCU: " + err);
-                }
+                    Dispatcher.Invoke(() => Output.Text = "Błąd edycji strony run.");
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("ApplyRunes Error: " + ex.Message); }
+            catch (Exception ex)
+            {
+                Dispatcher.Invoke(() => Output.Text = "Błąd: " + ex.Message);
+            }
         }
+
 
 
         // --- HELPERS ---
@@ -733,10 +823,17 @@ namespace LolWpfApp
 
                     RuneStatusText.Text = "Załadowano zapisany zestaw.";
                     RuneStatusText.Foreground = System.Windows.Media.Brushes.Green;
+                    selectedSpellD = preset.SpellD > 0 ? preset.SpellD : 4;
+                    selectedSpellF = preset.SpellF > 0 ? preset.SpellF : 14;
+
+                    await RefreshSpellIcons();
                 }
                 else
                 {
                     // Resetujemy edytor jeśli brak zapisu
+                    selectedSpellD = 14; // Ignite
+                    selectedSpellF = 4;  // Flash
+                    await RefreshSpellIcons();
                     ResetRuneEditor();
                     RuneStatusText.Text = "Brak zapisanych run dla tego championa.";
                     RuneStatusText.Foreground = System.Windows.Media.Brushes.Orange;
@@ -1007,6 +1104,11 @@ namespace LolWpfApp
                     await Task.Delay(3000); // Sprawdzaj co sekundę
                 }
             });
+        }
+        public class LcuSpellData
+        {
+            public double id { get; set; }
+            public string iconPath { get; set; } // Zawiera ścieżkę typu /lol-game-data/assets/...
         }
 
 
