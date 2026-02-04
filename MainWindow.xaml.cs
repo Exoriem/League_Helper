@@ -69,6 +69,7 @@ namespace LolWpfApp
         private int currentPrimaryStyleId = 0;
         private int currentSecondaryStyleId = 0;
         private List<int> currentSelectedPerks = Enumerable.Repeat(0, 9).ToList();
+        private bool priceSortAscending = false; // Domyślnie false, żeby najpierw szły najdroższe
 
         // hierarchia rarity do sortowania
         private readonly Dictionary<string, int> rarityRank = new Dictionary<string, int>
@@ -176,6 +177,44 @@ namespace LolWpfApp
             if (spellFInfo != null)
                 SpellFImage.Source = await GetLcuImage(spellFInfo.iconPath);
         }
+        private void SkinSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            string searchText = SkinSearchBox.Text.ToLower();
+
+            // Pobieramy widok kolekcji podpięty pod ListView
+            var view = System.Windows.Data.CollectionViewSource.GetDefaultView(SkinsList.ItemsSource);
+
+            if (view != null)
+            {
+                if (string.IsNullOrWhiteSpace(searchText))
+                {
+                    view.Filter = null; // Jeśli puste, pokaż wszystko
+                }
+                else
+                {
+                    view.Filter = (obj) =>
+                    {
+                        var skin = obj as SkinItem;
+                        if (skin == null) return false;
+
+                        // Sprawdzamy czy nazwa zawiera wpisany tekst (Prestige, prestige, PRESTIGE - bez znaczenia)
+                        return skin.Name.ToLower().Contains(searchText);
+                    };
+                }
+
+                // Aktualizacja licznika i sumy RP po przefiltrowaniu
+                UpdateSkinsSummary(view.Cast<SkinItem>());
+            }
+        }
+
+        // Pomocnicza metoda do aktualizacji tekstu na dole (żeby suma RP też się zmieniała przy szukaniu)
+        private void UpdateSkinsSummary(IEnumerable<SkinItem> filteredList)
+        {
+            int count = filteredList.Count();
+            int totalRp = filteredList.Sum(x => x.RpPrice);
+            SkinsSummaryText.Text = $"Łączna wartość (widoczne): {totalRp} RP | Znaleziono: {count}";
+        }
+
         private List<LcuSpellData> allSpells;
         public MainWindow()
         {
@@ -286,10 +325,13 @@ namespace LolWpfApp
 
                 // sortowanie domyślnie po nazwie
                 // suma RP wszystkich skinów
-                skinList = skinList.OrderBy(x => x.Name).ToList();
+                skinList = skinList
+                    .OrderByDescending(x => rarityRank.GetValueOrDefault(x.Rarity, 0))
+                    .ThenBy(x => x.Name) // Alfabetycznie wewnątrz tej samej rzadkości
+                    .ToList();
                 SkinsList.ItemsSource = skinList;
                 int totalRp = skinList.Sum(x => x.RpPrice);
-                SkinsSummaryText.Text = $"Łączna wartość: {totalRp} RP | Posiadane: {skinList.Count}";
+                SkinsSummaryText.Text = $"Skins value: {totalRp} RP | Owned skins: {skinList.Count}";
 
                 // --- CZĘŚĆ 1: POBIERANIE NAZW (Z INTERNETU) ---
                 // --- POBIERANIE WSZYSTKICH CHAMPIONÓW Z KLIENTA (LCU) ---
@@ -345,14 +387,19 @@ namespace LolWpfApp
 
         private void SkinsListColumnHeader_Click(object sender, RoutedEventArgs e)
         {
-            if (e.OriginalSource is System.Windows.Controls.GridViewColumnHeader header)
+            // 1. Sprawdzamy czy kliknięto w nagłówek z Tagiem
+            if (e.OriginalSource is GridViewColumnHeader header && header.Tag != null)
             {
-                var headerName = header.Column.Header.ToString();
-                var list = ((List<SkinItem>)SkinsList.ItemsSource).ToList();
+                string tag = header.Tag.ToString();
 
-                switch (headerName)
+                // 2. Pobieramy aktualną listę z ListView
+                var list = SkinsList.ItemsSource as List<SkinItem>;
+                if (list == null) return;
+
+                // 3. Logika sortowania
+                switch (tag)
                 {
-                    case "Nazwa":
+                    case "Name":
                         list = nameSortAscending
                             ? list.OrderBy(x => x.Name).ToList()
                             : list.OrderByDescending(x => x.Name).ToList();
@@ -360,16 +407,29 @@ namespace LolWpfApp
                         break;
 
                     case "Rarity":
+                        // Sortowanie po Twojej mapie rarityRank (którą masz w kodzie)
                         list = raritySortAscending
                             ? list.OrderBy(x => rarityRank.GetValueOrDefault(x.Rarity, 0)).ToList()
                             : list.OrderByDescending(x => rarityRank.GetValueOrDefault(x.Rarity, 0)).ToList();
                         raritySortAscending = !raritySortAscending;
                         break;
 
-                    case "Cena RP":
-                        list = list.OrderByDescending(x => x.RpPrice).ToList();
+                    case "Price":
+                        if (priceSortAscending)
+                        {
+                            // Od najtańszych do najdroższych
+                            list = list.OrderBy(x => x.RpPrice).ToList();
+                        }
+                        else
+                        {
+                            // Od najdroższych do najtańszych (rekomendowane)
+                            list = list.OrderByDescending(x => x.RpPrice).ToList();
+                        }
+                        priceSortAscending = !priceSortAscending; // Zmiana kierunku na następne kliknięcie
                         break;
                 }
+
+                // 4. Przypisanie posortowanej listy z powrotem do UI
                 SkinsList.ItemsSource = list;
             }
         }
