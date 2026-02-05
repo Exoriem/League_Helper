@@ -879,28 +879,32 @@ namespace LolWpfApp
                 await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/my-selection",
                     new StringContent(JsonSerializer.Serialize(spellData), Encoding.UTF8, "application/json"));
 
-                // --- 2. EDYCJA AKTUALNEJ STRONY RUN (PUT) ---
-
-                // Pobieramy aktualnie aktywną stronę, żeby znać jej ID
-                var currentPageRaw = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-perks/v1/currentpage");
-                using var pageDoc = JsonDocument.Parse(currentPageRaw);
-                int pageId = pageDoc.RootElement.GetProperty("id").GetInt32();
-
-                // Sprawdzamy nazwę championa
+                // --- 2. POBIERANIE NAZWY CHAMPIONA ---
                 try
                 {
-                    // Najbardziej stabilny punkt dostępu do nazw w LCU
                     var res = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-game-data/assets/v1/champions/{champId}.json");
                     using var doc = JsonDocument.Parse(res);
                     championName = doc.RootElement.GetProperty("name").GetString();
                 }
-                catch
-                {
-                    championName = "?";
-                }
+                catch { championName = "?"; }
 
-                // Tworzymy obiekt edycji - WAŻNE: musi być pełny model strony
-                var editedPage = new
+                // --- 3. LOGIKA RUN (EDYTOR/KREATOR) ---
+                int pageId = -1;
+                try
+                {
+                    // Próbujemy pobrać aktualną stronę
+                    var currentPageRaw = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-perks/v1/currentpage");
+                    using var pageDoc = JsonDocument.Parse(currentPageRaw);
+
+                    // Sprawdzamy czy strona jest edytowalna (nie-Riotowa)
+                    if (pageDoc.RootElement.GetProperty("isEditable").GetBoolean())
+                    {
+                        pageId = pageDoc.RootElement.GetProperty("id").GetInt32();
+                    }
+                }
+                catch { /* Brak stron lub błąd pobierania - przejdziemy do POST */ }
+
+                var runePageData = new
                 {
                     name = "RUNES: " + championName,
                     primaryStyleId = p.PrimaryStyleId,
@@ -909,18 +913,36 @@ namespace LolWpfApp
                     current = true
                 };
 
-                // Wysyłamy PUT na ID aktualnej strony
-                var putRes = await lcuClient.PutAsync($"https://127.0.0.1:{port}/lol-perks/v1/pages/{pageId}",
-                    new StringContent(JsonSerializer.Serialize(editedPage), Encoding.UTF8, "application/json"));
+                string json = JsonSerializer.Serialize(runePageData);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-                if (putRes.IsSuccessStatusCode)
-                    Dispatcher.Invoke(() => Output.Text = $"Zaktualizowano: {championName}");
-                else
-                    Dispatcher.Invoke(() => Output.Text = "Błąd edycji strony run.");
+                bool success = false;
+
+                if (pageId != -1)
+                {
+                    // Próba aktualizacji istniejącej strony (PUT)
+                    var putRes = await lcuClient.PutAsync($"https://127.0.0.1:{port}/lol-perks/v1/pages/{pageId}", content);
+                    success = putRes.IsSuccessStatusCode;
+                }
+
+                if (!success)
+                {
+                    // Jeśli nie było strony lub PUT zawiódł -> Tworzymy nową (POST)
+                    var postRes = await lcuClient.PostAsync($"https://127.0.0.1:{port}/lol-perks/v1/pages", content);
+                    success = postRes.IsSuccessStatusCode;
+                }
+
+                // --- 4. STATUS ---
+                Dispatcher.Invoke(() => {
+                    if (success)
+                        Output.Text = $"Ustawiono: {championName} (Runy + Spelle)";
+                    else
+                        Output.Text = "Błąd: Nie udało się zapisać strony run.";
+                });
             }
             catch (Exception ex)
             {
-                Dispatcher.Invoke(() => Output.Text = "Błąd: " + ex.Message);
+                Dispatcher.Invoke(() => Output.Text = "Wyjątek ApplyRunes: " + ex.Message);
             }
         }
 
