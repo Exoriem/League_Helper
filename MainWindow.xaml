@@ -3,8 +3,283 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="MyLolApp" Height="700" Width="900" Background="#1E1E1E">
     <Window.Resources>
-        
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Stylus.IsPressAndHoldEnabled" Value="false"/>
+            <Setter Property="Stylus.IsFlicksEnabled" Value="false"/>
+            <Setter Property="Width" Value="8"/>
+            <!-- Cienki pasek -->
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid x:Name="Bg" Background="#2D2D2D" SnapsToDevicePixels="true">
+                            <!-- Track to tło, po którym jeździ suwak -->
+                            <Track x:Name="PART_Track" IsDirectionReversed="true" IsEnabled="{TemplateBinding IsEnabled}">
+                                <Track.Thumb>
+                                    <!-- Thumb to sam suwak - ustawiamy mu ciemny kolor -->
+                                    <Thumb x:Name="Thumb">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="{x:Type Thumb}">
+                                                <Border Background="#444" CornerRadius="4" Margin="1" />
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <!-- Efekt po najechaniu na suwak -->
+                            <Trigger Property="IsMouseOver" Value="true">
+                                <Setter TargetName="Bg" Property="Background" Value="#2D2D2D" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RemoveBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#2D2D2D"/>
+            <Setter Property="Foreground" Value="#888"/>
+            <Setter Property="BorderBrush" Value="#444"/>
+            <Setter Property="FontSize" Value="8"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder" Background="{TemplateBinding Background}" 
+                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="2">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <!-- STAN: MYSZKA NAD PRZYCISKIEM -->
+                                    <Setter Property="BorderBrush" Value="Gold"/>
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#551111"/>
+                                <!-- Ciemna czerwień -->
+                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ModernToggle" TargetType="ToggleButton">
+            <!-- Domyślny wygląd (WYŁĄCZONY) -->
+            <Setter Property="Background" Value="#2D2D2D"/>
+            <Setter Property="Foreground" Value="Gray"/>
+            <Setter Property="BorderBrush" Value="#444"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="{TemplateBinding Background}" 
+                        BorderBrush="{TemplateBinding BorderBrush}" 
+                        BorderThickness="{TemplateBinding BorderThickness}" 
+                        CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- STAN: WŁĄCZONY (Zamiast białego) -->
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Background" Value="#1A331A"/>
+                                <!-- Ciemna zieleń -->
+                                <Setter Property="BorderBrush" Value="#00FF00"/>
+                                <!-- Neonowy zielony obrys -->
+                                <Setter Property="Foreground" Value="#00FF00"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                            </Trigger>
+
+                            <!-- STAN: MYSZKA NAD PRZYCISKIEM -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="BorderBrush" Value="Gold"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <!-- Styl dla tekstów i przycisków, aby wyglądały nowocześnie -->
+        <!-- Styl dla przycisków +P (Pick) -->
+
+        <!-- Bazowy styl dla małych przycisków roli -->
+        <Style x:Key="SpellBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#1E1E1E"/>
+            <Setter Property="BorderBrush" Value="#444"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder" 
+                        Background="{TemplateBinding Background}" 
+                        BorderBrush="{TemplateBinding BorderBrush}" 
+                        BorderThickness="{TemplateBinding BorderThickness}" 
+                        CornerRadius="4">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- Podświetlenie na złoto po najechaniu -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="Gold"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BaseAddBtn" TargetType="Button">
+            <Setter Property="Width" Value="45"/>
+            <Setter Property="Height" Value="25"/>
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder" Background="{TemplateBinding Background}" 
+                        BorderBrush="{TemplateBinding BorderBrush}" 
+                        BorderThickness="1" CornerRadius="3">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- HOVER: Rozjaśnienie przy najechaniu -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Opacity" Value="0.8"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                            </Trigger>
+                            <!-- CLICK: Wciśnięcie -->
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#444470"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Styl PICK (Zielony) -->
+        <Style x:Key="AddPickBtn" TargetType="Button" BasedOn="{StaticResource BaseAddBtn}">
+            <Setter Property="Background" Value="#1A331A"/>
+            <Setter Property="Foreground" Value="LightGreen"/>
+            <Setter Property="BorderBrush" Value="Green"/>
+        </Style>
+
+        <!-- Styl BAN (Czerwony) -->
+        <Style x:Key="AddBanBtn" TargetType="Button" BasedOn="{StaticResource BaseAddBtn}">
+            <Setter Property="Background" Value="#331A1A"/>
+            <Setter Property="Foreground" Value="IndianRed"/>
+            <Setter Property="BorderBrush" Value="Maroon"/>
+        </Style>
+
+        <!-- POPRAWIONY LISTBOX (Bez błędów) -->
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="5,2"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ItemBorder" Background="Transparent" CornerRadius="2">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#3D3D3D"/>
+                                <Setter Property="Foreground" Value="Gold"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#4A4A4A"/>
+                                <Setter Property="Foreground" Value="Gold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="DarkDripCombo" TargetType="ComboBox">
+            <Setter Property="Background" Value="#2D2D2D"/>
+            <Setter Property="Foreground" Value="#bf9b30"/>
+            <Setter Property="BorderBrush" Value="#bf9b30"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="5,2"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <!-- Główny przycisk combo -->
+                            <ToggleButton Name="ToggleButton" 
+                                  BorderBrush="{TemplateBinding BorderBrush}" 
+                                  Background="{TemplateBinding Background}" 
+                                  Foreground="{TemplateBinding Foreground}"
+                                  Style="{StaticResource ModernToggle}" 
+                                  IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+
+                            <ContentPresenter Name="ContentSite" IsHitTestVisible="False" 
+                                      Content="{TemplateBinding SelectionBoxItem}" 
+                                      ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" 
+                                      ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
+                                      Margin="10,3,30,3" VerticalAlignment="Center"/>
+
+                            <!-- Ikona strzałki -->
+                            <Path Name="Arrow" Fill="Gold" HorizontalAlignment="Right" VerticalAlignment="Center" 
+                          Margin="0,0,10,0" Data="M 0 0 L 4 4 L 8 0 Z" IsHitTestVisible="False"/>
+
+                            <!-- Rozwijana lista -->
+                            <Popup Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True">
+                                <Border Name="DropDownBorder" Background="#1E1E1E" BorderBrush="Gold" BorderThickness="1" 
+                                MinWidth="{Binding Path=ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <ScrollViewer Margin="0" SnapsToDevicePixels="True">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Styl dla elementów wewnątrz listy (ComboBoxItem) -->
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Background" Value="#1E1E1E"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <!-- POPRAWKA: Template musi być wewnątrz Setter.Value -->
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border Name="ItemBorder" 
+                        Background="{TemplateBinding Background}" 
+                        Padding="{TemplateBinding Padding}"
+                        SnapsToDevicePixels="True">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- Efekt najechania myszką -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#3D3D3D"/>
+                                <Setter Property="Foreground" Value="Gold"/>
+                            </Trigger>
+                            <!-- Efekt zaznaczenia -->
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#4A4A4A"/>
+                                <Setter Property="Foreground" Value="Gold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="White"/>
         </Style>
@@ -46,34 +321,32 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        
     </Window.Resources>
 
     <Grid>
         <TabControl Background="#2D2D2D" BorderThickness="0">
             <!-- ZAKŁADKA 1: AUTO DRAFT -->
-            <TabItem Header="AUTO DRAFT" Width="150" Height="30">
+            <TabItem Header="AUTO DRAFT">
                 <DockPanel Margin="10">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock x:Name="Output" Text="Status: Gotowy" FontSize="16" FontWeight="Bold"/>
                         <StackPanel Orientation="Horizontal" Margin="0,10">
-                            <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0" IsChecked="False"/>
-                            <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Click="AutoPickToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
-                            <ToggleButton x:Name="AutoRunesToggleButton" Content="AUTO RUNES" Click="AutoRunesToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
+                            <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Style="{StaticResource ModernToggle}" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0" IsChecked="False"/>
+                            <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Style="{StaticResource ModernToggle}" Click="AutoPickToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
+                            <ToggleButton x:Name="AutoRunesToggleButton" Content="AUTO RUNES" Style="{StaticResource ModernToggle}" Click="AutoRunesToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
                             <StackPanel Orientation="Vertical" Margin="10,0,0,0">
-                                <ToggleButton x:Name="AutoSkinToggleButton" Content="AUTO SKIN" Click="AutoSkinToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
+                                <ToggleButton x:Name="AutoSkinToggleButton" Content="AUTO SKIN" Style="{StaticResource ModernToggle}" Click="AutoSkinToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,0,0"/>
 
                             <!-- Stylizowany ComboBox pod przyciskiem -->
-                            <ComboBox x:Name="AutoSkinModeCombo" Width="120" Height="25" Margin="0,5,0,0" Background="#1E1E1E" Foreground="Gold" BorderBrush="Gold" BorderThickness="1">
-                                <ComboBox.Resources>
-                                    <!-- Usunięcie białego tła przy najechaniu -->
-                                    <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="#2D2D2D" />
-                                    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#444" />
-                                </ComboBox.Resources>
-                                <ComboBoxItem Content="LOSOWY" IsSelected="True" Tag="Random"/>
-                                <ComboBoxItem Content="NAJDROŻSZY" Tag="Drip"/>
-                                <ComboBoxItem Content="NAJNOWSZY" Tag="Newest"/>
-                            </ComboBox>
-                        </StackPanel>
+                                <ComboBox x:Name="AutoSkinModeCombo" 
+          Style="{StaticResource DarkDripCombo}"
+          Width="150" Height="25" Margin="0,5,0,0">
+                                    <ComboBoxItem Content="MOST EXPENSIVE" IsSelected="True" Tag="Drip"/>
+                                    <ComboBoxItem Content="NEWEST" Tag="Newest"/>
+                                    <ComboBoxItem Content="RANDOM" Tag="Random"/>
+                                </ComboBox>
+                            </StackPanel>
                     </StackPanel>
                     </StackPanel>
                     <Grid Margin="10">
@@ -87,7 +360,7 @@
                         <!-- GÓRA: Wybór postaci i przyciski szybkiego dodawania -->
                         <StackPanel Grid.Row="0" Margin="0,0,0,15">
                             <StackPanel Grid.Row="0" Margin="0,0,0,15">
-                                <TextBlock Text="WYBIERZ CHAMPIONA:" Foreground="Gray" FontSize="10" FontWeight="Bold" Margin="5,0,0,2"/>
+                                <TextBlock Text="SELECT CHAMPION" TextAlignment = "Center" Foreground="Gray" FontSize="10" FontWeight="Bold" Margin="5,0,0,2"/>
 
                                 <Grid>
                                     <!-- NOWA WYSZUKIWARKA (Widoczna) -->
@@ -133,21 +406,21 @@
                             <!-- Rząd DODAJ PICK (Zielony) -->
                             <StackPanel Orientation="Horizontal" Margin="0,2">
                                 <TextBlock Text="DODAJ PICK:" Width="80" VerticalAlignment="Center" Foreground="LightGreen" FontSize="10" FontWeight="Bold"/>
-                                <Button Content="TOP" Click="AddPickRole_Click" Tag="TOP" Width="45" Background="#1B5E20" Foreground="White" Margin="2,0"/>
-                                <Button Content="JNG" Click="AddPickRole_Click" Tag="JNG" Width="45" Background="#1B5E20" Foreground="White" Margin="2,0"/>
-                                <Button Content="MID" Click="AddPickRole_Click" Tag="MID" Width="45" Background="#1B5E20" Foreground="White" Margin="2,0"/>
-                                <Button Content="BOT" Click="AddPickRole_Click" Tag="BOT" Width="45" Background="#1B5E20" Foreground="White" Margin="2,0"/>
-                                <Button Content="SUP" Click="AddPickRole_Click" Tag="SUP" Width="45" Background="#1B5E20" Foreground="White" Margin="2,0"/>
+                                <Button Content="TOP" Style="{StaticResource AddPickBtn}" Click="AddPickRole_Click" Tag="TOP" Width="65" Background="#1B5E20" Foreground="White" Margin="2,0"/>
+                                <Button Content="JUNGLE" Style="{StaticResource AddPickBtn}" Click="AddPickRole_Click" Tag="JNG" Width="65" Background="#1B5E20" Foreground="White" Margin="2,0"/>
+                                <Button Content="MID" Style="{StaticResource AddPickBtn}" Click="AddPickRole_Click" Tag="MID" Width="65" Background="#1B5E20" Foreground="White" Margin="2,0"/>
+                                <Button Content="BOT" Style="{StaticResource AddPickBtn}" Click="AddPickRole_Click" Tag="BOT" Width="65" Background="#1B5E20" Foreground="White" Margin="2,0"/>
+                                <Button Content="SUPPORT" Style="{StaticResource AddPickBtn}" Click="AddPickRole_Click" Tag="SUP" Width="65" Background="#1B5E20" Foreground="White" Margin="2,0"/>
                             </StackPanel>
 
                             <!-- Rząd DODAJ BAN (Czerwony) -->
                             <StackPanel Orientation="Horizontal" Margin="0,2">
                                 <TextBlock Text="DODAJ BAN:" Width="80" VerticalAlignment="Center" Foreground="IndianRed" FontSize="10" FontWeight="Bold"/>
-                                <Button Content="TOP" Click="AddBanRole_Click" Tag="TOP" Width="45" Background="#B71C1C" Foreground="White" Margin="2,0"/>
-                                <Button Content="JNG" Click="AddBanRole_Click" Tag="JNG" Width="45" Background="#B71C1C" Foreground="White" Margin="2,0"/>
-                                <Button Content="MID" Click="AddBanRole_Click" Tag="MID" Width="45" Background="#B71C1C" Foreground="White" Margin="2,0"/>
-                                <Button Content="BOT" Click="AddBanRole_Click" Tag="BOT" Width="45" Background="#B71C1C" Foreground="White" Margin="2,0"/>
-                                <Button Content="SUP" Click="AddBanRole_Click" Tag="SUP" Width="45" Background="#B71C1C" Foreground="White" Margin="2,0"/>
+                                <Button Content="TOP" Style="{StaticResource AddBanBtn}" Click="AddBanRole_Click" Tag="TOP" Width="65" Background="#B71C1C" Foreground="White" Margin="2,0"/>
+                                <Button Content="JUNGLE" Style="{StaticResource AddBanBtn}" Click="AddBanRole_Click" Tag="JNG" Width="65" Background="#B71C1C" Foreground="White" Margin="2,0"/>
+                                <Button Content="MID" Style="{StaticResource AddBanBtn}" Click="AddBanRole_Click" Tag="MID" Width="65" Background="#B71C1C" Foreground="White" Margin="2,0"/>
+                                <Button Content="BOT" Style="{StaticResource AddBanBtn}" Click="AddBanRole_Click" Tag="BOT" Width="65" Background="#B71C1C" Foreground="White" Margin="2,0"/>
+                                <Button Content="SUPPORT" Style="{StaticResource AddBanBtn}" Click="AddBanRole_Click" Tag="SUP" Width="65" Background="#B71C1C" Foreground="White" Margin="2,0"/>
                             </StackPanel>
                         </StackPanel>
 
@@ -185,7 +458,7 @@
                                     <!-- SEKCJA PICK -->
                                     <DockPanel Grid.Row="1" Margin="5,0">
                                         <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="TOP_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom" Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="TOP_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="TOP_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
 
@@ -194,7 +467,7 @@
                                     <!-- SEKCJA BAN -->
                                     <DockPanel Grid.Row="3" Margin="5,0,5,5">
                                         <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="TOP_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="TOP_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="TOP_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                 </Grid>
@@ -229,7 +502,7 @@
                                     <!-- SEKCJA PICK -->
                                     <DockPanel Grid.Row="1" Margin="5,0">
                                         <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="JNG_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="JNG_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="JNG_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
 
@@ -238,7 +511,7 @@
                                     <!-- SEKCJA BAN -->
                                     <DockPanel Grid.Row="3" Margin="5,0,5,5">
                                         <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="JNG_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="JNG_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="JNG_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                 </Grid>
@@ -273,7 +546,7 @@
                                     <!-- SEKCJA PICK -->
                                     <DockPanel Grid.Row="1" Margin="5,0">
                                         <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="MID_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="MID_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="MID_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
 
@@ -282,7 +555,7 @@
                                     <!-- SEKCJA BAN -->
                                     <DockPanel Grid.Row="3" Margin="5,0,5,5">
                                         <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="MID_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="MID_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="MID_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                 </Grid>
@@ -317,7 +590,7 @@
                                     <!-- SEKCJA PICK -->
                                     <DockPanel Grid.Row="1" Margin="5,0">
                                         <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="BOT_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="BOT_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="BOT_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
 
@@ -326,7 +599,7 @@
                                     <!-- SEKCJA BAN -->
                                     <DockPanel Grid.Row="3" Margin="5,0,5,5">
                                         <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="BOT_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="BOT_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="BOT_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                 </Grid>
@@ -361,7 +634,7 @@
                                     <!-- SEKCJA PICK -->
                                     <DockPanel Grid.Row="1" Margin="5,0">
                                         <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="SUP_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="SUP_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="SUP_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
 
@@ -370,7 +643,7 @@
                                     <!-- SEKCJA BAN -->
                                     <DockPanel Grid.Row="3" Margin="5,0,5,5">
                                         <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="SUP_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="SUP_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="SUP_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                 </Grid>
@@ -386,7 +659,7 @@
                 <DockPanel Margin="10">
                     <!-- 1. WYSZUKIWARKA (NA GÓRZE) -->
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                        <TextBlock Text="SZUKAJ SKINA:" Foreground="Gray" FontSize="10" FontWeight="Bold" Margin="5,0,0,2"/>
+                        <TextBlock Text="SEARCH SKIN" TextAlignment = "Center" Foreground="Gray" FontSize="10" FontWeight="Bold" Margin="5,0,0,2"/>
                         <Grid>
                             <TextBox x:Name="SkinSearchBox" 
                          Height="35" 
@@ -415,7 +688,7 @@
                                 <!-- KOLUMNA NAZWA -->
                                 <GridViewColumn Width="250">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader Content="Nazwa" Tag="Name" Click="SkinsListColumnHeader_Click"/>
+                                        <GridViewColumnHeader Content="Name" Tag="Name" Click="SkinsListColumnHeader_Click"/>
                                     </GridViewColumn.Header>
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
@@ -485,7 +758,7 @@
                                 <!-- KOLUMNA CENA -->
                                 <GridViewColumn Width="100">
                                     <GridViewColumn.Header>
-                                        <GridViewColumnHeader Content="Cena RP" Tag="Price" Click="SkinsListColumnHeader_Click"/>
+                                        <GridViewColumnHeader Content="Price RP" Tag="Price" Click="SkinsListColumnHeader_Click"/>
                                     </GridViewColumn.Header>
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
@@ -534,11 +807,44 @@
                     <!-- LEWY PANEL -->
                     <Border Grid.Column="0" BorderBrush="Gray" BorderThickness="0,0,1,0" Margin="0,0,10,0">
                         <StackPanel>
-                            <TextBlock Text="Wybierz championa:" Margin="0,0,0,5" Foreground="White"/>
-                            <ComboBox x:Name="RuneChampCombo" DisplayMemberPath="name" SelectedValuePath="id" SelectionChanged="RuneChampCombo_SelectionChanged"/>
+                            <StackPanel Margin="0,0,0,10">
+                                <TextBlock Text="SELECT CHAMPION" TextAlignment = "Center" Foreground="Gray" FontSize="10" FontWeight="Bold" Margin="5,0,0,2"/>
+                                <Grid>
+                                    <!-- WYSZUKIWARKA -->
+                                    <TextBox x:Name="RuneSearchBox" 
+                 Height="30" 
+                 Background="#2D2D2D" 
+                 Foreground="White" 
+                 VerticalContentAlignment="Center" 
+                 Padding="30,0,10,0"
+                 TextChanged="RuneSearchBox_TextChanged"
+                 BorderBrush="#444"/>
+                                    <TextBlock Text="🔍" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0,0,0" Foreground="Gray" IsHitTestVisible="False"/>
 
+                                    <!-- UKRYTY COMBOBOX (ten, który już masz w kodzie) -->
+                                    <ComboBox x:Name="RuneChampCombo" Visibility="Collapsed" DisplayMemberPath="name" SelectedValuePath="id" SelectionChanged="RuneChampCombo_SelectionChanged"/>
+
+                                    <!-- DYMEK Z PODPOWIEDZIAMI -->
+                                    <Popup x:Name="RuneChampPopup" StaysOpen="False" PlacementTarget="{Binding ElementName=RuneSearchBox}" Placement="Bottom" AllowsTransparency="True">
+                                        <Border Background="#2D2D2D" BorderBrush="Gold" BorderThickness="1" Width="{Binding ElementName=RuneSearchBox, Path=ActualWidth}">
+                                            <ListBox x:Name="RuneChampSuggestions" 
+                         MaxHeight="200" 
+                         Background="Transparent" 
+                         Foreground="White" 
+                         DisplayMemberPath="name"
+                         SelectionChanged="RuneChampSuggestions_SelectionChanged">
+                                            </ListBox>
+                                        </Border>
+                                    </Popup>
+                                </Grid>
+                            </StackPanel>
                             <!-- PORTRET CHAMPIONA -->
-                            <Border Margin="0,15,0,5" BorderBrush="#444" BorderThickness="2" CornerRadius="5" HorizontalAlignment="Center">
+                            <Border Margin="0,15,0,5" 
+        Background="#1E1E1E" 
+        BorderBrush="#444" 
+        BorderThickness="2" 
+        CornerRadius="5" 
+        HorizontalAlignment="Center">
                                 <Image x:Name="SelectedChampImage" Width="120" Height="120" Stretch="UniformToFill"/>
                             </Border>
 
@@ -546,20 +852,20 @@
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,15">
                                 <StackPanel Margin="5,0">
                                     <TextBlock Text="D" HorizontalAlignment="Center" Foreground="Gray" FontSize="10"/>
-                                    <Button x:Name="SpellDButton" Width="50" Height="50" Click="SelectSpell_Click" Tag="D">
+                                    <Button x:Name="SpellDButton" Style="{StaticResource SpellBtnStyle}" Width="50" Height="50" Click="SelectSpell_Click" Tag="D">
                                         <Image x:Name="SpellDImage" />
                                     </Button>
                                 </StackPanel>
                                 <StackPanel Margin="5,0">
                                     <TextBlock Text="F" HorizontalAlignment="Center" Foreground="Gray" FontSize="10"/>
-                                    <Button x:Name="SpellFButton" Width="50" Height="50" Click="SelectSpell_Click" Tag="F">
+                                    <Button x:Name="SpellFButton" Style="{StaticResource SpellBtnStyle}" Width="50" Height="50" Click="SelectSpell_Click" Tag="F">
                                         <Image x:Name="SpellFImage" />
                                     </Button>
                                 </StackPanel>
                             </StackPanel>
 
-                            <Button Content="ZAPISZ KOMPLET" Click="SaveRunePreset_Click" Height="40" Background="DarkGreen" Foreground="White" FontWeight="Bold"/>
-                            <TextBlock x:Name="RuneStatusText" Text="Wybierz postać, aby edytować" Margin="0,10" Foreground="Gray" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <Button Content="SAVE RUNES" Click="SaveRunePreset_Click" Height="40" Background="DarkGreen" Foreground="White" FontWeight="Bold"/>
+                            <TextBlock x:Name="RuneStatusText" Text="Select champion to edit" Margin="0,10" Foreground="Gray" TextAlignment="Center" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
 
@@ -569,7 +875,7 @@
                         <StackPanel x:Name="RuneEditorUI" Margin="10,0,0,0">
 
                             <!-- 1. ŚCIEŻKA GŁÓWNA -->
-                            <TextBlock Text="ŚCIEŻKA GŁÓWNA" FontWeight="Bold" Foreground="Gold" Margin="0,0,0,5"/>
+                            <TextBlock Text="PRIMARY PATH" FontWeight="Bold" Foreground="Gold" Margin="0,0,0,5"/>
                             <UniformGrid x:Name="PrimaryPathSelector" Columns="5" Height="60">
                                 <Button Click="Path_Click" Tag="8000" Background="Transparent" BorderThickness="0">
                                     <Image x:Name="Img8000" Width="40"/>
@@ -600,7 +906,7 @@
                             <Separator Margin="0,15" Background="#444"/>
 
                             <!-- 2. ŚCIEŻKA POBOCZNA -->
-                            <TextBlock Text="ŚCIEŻKA POBOCZNA" FontWeight="Bold" Foreground="Silver" Margin="0,0,0,5"/>
+                            <TextBlock Text="SECOND PATH" FontWeight="Bold" Foreground="Silver" Margin="0,0,0,5"/>
                             <UniformGrid x:Name="SecondaryPathSelector" Columns="5" Height="50">
                                 <!-- Wklej to do SecondaryPathSelector w XAML -->
                                 <Button Click="Path_Click" Tag="8000" Background="Transparent" BorderThickness="0">
@@ -630,7 +936,7 @@
                             <Separator Margin="0,15" Background="#444"/>
 
                             <!-- 3. STATYSTYKI -->
-                            <TextBlock Text="STATYSTYKI" FontWeight="Bold" Foreground="White" Margin="0,0,0,5"/>
+                            <TextBlock Text="STATS" FontWeight="Bold" Foreground="White" Margin="0,0,0,5"/>
                             <UniformGrid x:Name="ShardRow1" Columns="3" Margin="0,2"/>
                             <UniformGrid x:Name="ShardRow2" Columns="3" Margin="0,2"/>
                             <UniformGrid x:Name="ShardRow3" Columns="3" Margin="0,2"/>

@@ -979,6 +979,43 @@ namespace LolWpfApp
                 ChampPopup.IsOpen = false;
             }
         }
+        private void RuneSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            string filter = RuneSearchBox.Text.ToLower();
+
+            // Jeśli tekst jest wpisany, szukamy w Twojej liście sortedAll
+            if (!string.IsNullOrWhiteSpace(filter) && sortedAll != null)
+            {
+                var suggestions = sortedAll.Where(c => c.name.ToLower().Contains(filter)).ToList();
+                if (suggestions.Any())
+                {
+                    RuneChampSuggestions.ItemsSource = suggestions;
+                    RuneChampPopup.IsOpen = true;
+                    return;
+                }
+            }
+            RuneChampPopup.IsOpen = false;
+        }
+
+        private void RuneChampSuggestions_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (RuneChampSuggestions.SelectedItem is ChampionInfo selected)
+            {
+                // 1. Ustawiamy tekst w szukajce
+                RuneSearchBox.Text = selected.name;
+
+                // 2. KLUCZ: Ustawiamy SelectedValue w ukrytym Combo (Twoja funkcja tego wymaga!)
+                RuneChampCombo.SelectedValue = selected.id;
+                RuneChampCombo.SelectedItem = selected;
+
+                // 3. Wywołujemy ręcznie Twoją funkcję (przekazujemy null jako event args)
+                RuneChampCombo_SelectionChanged(null, null);
+
+                // 4. Czyścimy i zamykamy
+                RuneChampPopup.IsOpen = false;
+                RuneChampSuggestions.SelectedItem = null;
+            }
+        }
 
 
         // --- HELPERS ---
@@ -1308,33 +1345,29 @@ namespace LolWpfApp
                     selectedSkin = ownedSkins[new Random().Next(ownedSkins.Count)];
                 }
                 else if (mode == "Drip")
-                {
-                    selectedSkin = ownedSkins.OrderByDescending(s => {
-                        string r = "Common";
+{
+    selectedSkin = ownedSkins.OrderByDescending(s => {
+        string r = "Common";
+        
+        // LCU bywa kapryśne - sprawdzamy strukturę rarity -> rarity
+        if (s.TryGetProperty("rarity", out var rarityObj)) {
+            if (rarityObj.ValueKind == JsonValueKind.Object && rarityObj.TryGetProperty("rarity", out var innerRarity)) {
+                r = innerRarity.GetString() ?? "Common";
+            } else {
+                r = rarityObj.GetString() ?? "Common";
+            }
+        }
 
-                        // LCU bywa kapryśne - sprawdzamy strukturę rarity -> rarity
-                        if (s.TryGetProperty("rarity", out var rarityObj))
-                        {
-                            if (rarityObj.ValueKind == JsonValueKind.Object && rarityObj.TryGetProperty("rarity", out var innerRarity))
-                            {
-                                r = innerRarity.GetString() ?? "Common";
-                            }
-                            else
-                            {
-                                r = rarityObj.GetString() ?? "Common";
-                            }
-                        }
+        // Czyścimy prefiks 'k' (np. kLegendary -> Legendary)
+        if (r.StartsWith("k")) r = r.Substring(1);
+        if (r == "NoRarity" || string.IsNullOrEmpty(r)) r = "Common";
 
-                        // Czyścimy prefiks 'k' (np. kLegendary -> Legendary)
-                        if (r.StartsWith("k")) r = r.Substring(1);
-                        if (r == "NoRarity" || string.IsNullOrEmpty(r)) r = "Common";
-
-                        // Używamy Twojego słownika rarityRank
-                        return rarityRank.GetValueOrDefault(r, 0);
-                    })
-                    .ThenByDescending(s => s.GetProperty("id").GetInt32()) // Drugi priorytet: nowszy id
-                    .First();
-                }
+        // Używamy Twojego słownika rarityRank
+        return rarityRank.GetValueOrDefault(r, 0);
+    })
+    .ThenByDescending(s => s.GetProperty("id").GetInt32()) // Drugi priorytet: nowszy id
+    .First();
+}
 
                 else // Newest
                 {
