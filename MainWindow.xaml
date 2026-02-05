@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="MyLolApp" Height="700" Width="900" Background="#1E1E1E">
     <Window.Resources>
+        
         <!-- Styl dla tekstów i przycisków, aby wyglądały nowocześnie -->
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="White"/>
@@ -59,7 +60,7 @@
                             <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Click="AutoPickToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
                             <ToggleButton x:Name="AutoRunesToggleButton" Content="AUTO RUNES" Click="AutoRunesToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
                             <StackPanel Orientation="Vertical" Margin="10,0,0,0">
-                            <ToggleButton x:Name="AutoSkinToggleButton" Content="AUTO SKIN" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
+                                <ToggleButton x:Name="AutoSkinToggleButton" Content="AUTO SKIN" Click="AutoSkinToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
 
                             <!-- Stylizowany ComboBox pod przyciskiem -->
                             <ComboBox x:Name="AutoSkinModeCombo" Width="120" Height="25" Margin="0,5,0,0" Background="#1E1E1E" Foreground="Gold" BorderBrush="Gold" BorderThickness="1">

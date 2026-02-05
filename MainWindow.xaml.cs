@@ -48,6 +48,7 @@ namespace LolWpfApp
         public class DataDragonResponse { public Dictionary<string, ChampionData> data { get; set; } }
 
 
+        long summonerId;
         public class ChampionData
         {
             public string id { get; set; }     // To jest nazwa techniczna, np. "Gangplank"
@@ -347,7 +348,7 @@ namespace LolWpfApp
                         // 1. Najpierw pobieramy dane o aktualnym graczu, aby mieć summonerId
                         var summonerRes = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-summoner/v1/current-summoner");
                         using var summonerJson = JsonDocument.Parse(summonerRes);
-                        long summonerId = summonerJson.RootElement.GetProperty("summonerId").GetInt64();
+                         summonerId = summonerJson.RootElement.GetProperty("summonerId").GetInt64();
 
                         // 2. Pobieramy pełną listę championów z inwentarza (wszystkie postacie w grze)
                         var allChampsRes = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-champions/v1/inventories/{summonerId}/champions-minimal");
@@ -1281,6 +1282,131 @@ namespace LolWpfApp
                 }
             });
         }
+        private async Task ApplyAutoSkin(int champId)
+        {
+            string mode = "";
+            Dispatcher.Invoke(() => mode = (AutoSkinModeCombo.SelectedItem as ComboBoxItem)?.Tag.ToString());
+            if (mode == "Off") return;
+
+            try
+            {
+                // 1. Pobierz wszystkie skiny do tego championa, które posiadasz
+                // Korzystamy z endpointu inwentarza LCU
+                var res = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-champions/v1/inventories/{summonerId}/champions/{champId}/skins");
+                using var doc = JsonDocument.Parse(res);
+
+                // Filtrujemy tylko te, które są 'owned' (posiadane)
+                var ownedSkins = doc.RootElement.EnumerateArray()
+                    .Where(s => s.GetProperty("ownership").GetProperty("owned").GetBoolean())
+                    .ToList();
+                if (!ownedSkins.Any()) return;
+                JsonElement selectedSkin;
+
+                // 2. Wybierz skina zgodnie z trybem
+                if (mode == "Random")
+                {
+                    selectedSkin = ownedSkins[new Random().Next(ownedSkins.Count)];
+                }
+                else if (mode == "Drip")
+                {
+                    selectedSkin = ownedSkins.OrderByDescending(s => {
+                        string r = "Common";
+
+                        // LCU bywa kapryśne - sprawdzamy strukturę rarity -> rarity
+                        if (s.TryGetProperty("rarity", out var rarityObj))
+                        {
+                            if (rarityObj.ValueKind == JsonValueKind.Object && rarityObj.TryGetProperty("rarity", out var innerRarity))
+                            {
+                                r = innerRarity.GetString() ?? "Common";
+                            }
+                            else
+                            {
+                                r = rarityObj.GetString() ?? "Common";
+                            }
+                        }
+
+                        // Czyścimy prefiks 'k' (np. kLegendary -> Legendary)
+                        if (r.StartsWith("k")) r = r.Substring(1);
+                        if (r == "NoRarity" || string.IsNullOrEmpty(r)) r = "Common";
+
+                        // Używamy Twojego słownika rarityRank
+                        return rarityRank.GetValueOrDefault(r, 0);
+                    })
+                    .ThenByDescending(s => s.GetProperty("id").GetInt32()) // Drugi priorytet: nowszy id
+                    .First();
+                }
+
+                else // Newest
+                {
+                    selectedSkin = ownedSkins.OrderByDescending(s => s.GetProperty("id").GetInt32()).First();
+                }
+
+                int skinId = selectedSkin.GetProperty("id").GetInt32();
+                // 3. Wyślij wybór do LCU
+                var body = new { selectedSkinId = skinId };
+                var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+                await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/my-selection", content);
+            }
+            catch { /* Klient gry mógł jeszcze nie załadować skinów */ }
+        }
+
+        private async void AutoSkinToggleButton_Click(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as System.Windows.Controls.Primitives.ToggleButton;
+            if (btn?.IsChecked != true) return;
+
+            await Task.Run(async () =>
+            {
+                int lastProcessedChampId = 0; // Zapobiega spamowaniu LCU tym samym skinem
+
+                while (true)
+                {
+                    bool stillOn = false;
+                    Dispatcher.Invoke(() => stillOn = btn.IsChecked ?? false);
+                    if (!stillOn) break;
+
+                    try
+                    {
+                        var res = await lcuClient.GetAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session");
+                        if (res.IsSuccessStatusCode)
+                        {
+                            var session = JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement;
+                            int myCellId = session.GetProperty("localPlayerCellId").GetInt32();
+
+                            // Szukamy siebie w Teamie
+                            var me = session.GetProperty("myTeam").EnumerateArray()
+                                            .FirstOrDefault(p => p.GetProperty("cellId").GetInt32() == myCellId);
+
+                            int currentChampId = me.GetProperty("championId").GetInt32();
+
+                            // SPRAWDZAMY CZY POSTAĆ JEST ZABLOKOWANA (Lock-in)
+                            bool isLocked = false;
+                            foreach (var group in session.GetProperty("actions").EnumerateArray())
+                                foreach (var act in group.EnumerateArray())
+                                    if (act.GetProperty("actorCellId").GetInt32() == myCellId &&
+                                        act.GetProperty("type").GetString() == "pick" &&
+                                        act.GetProperty("completed").GetBoolean())
+                                        isLocked = true;
+
+                            // Jeśli zablokowałeś postać i jeszcze nie ustawiliśmy skina dla tego champa w tym lobby
+                            if (isLocked && currentChampId > 0 && currentChampId != lastProcessedChampId)
+                            {
+                                await Task.Delay(500); // Mały delay, żeby klient gry przetrawił lock-in
+                                await ApplyAutoSkin(currentChampId);
+                                lastProcessedChampId = currentChampId;
+                            }
+                        }
+                        else
+                        {
+                            lastProcessedChampId = 0; // Resetujemy poza lobby
+                        }
+                    }
+                    catch { }
+                    await Task.Delay(1000); // Sprawdzaj status co sekundę
+                }
+            });
+        }
+
         public class LcuSpellData
         {
             public double id { get; set; }
