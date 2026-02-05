@@ -55,32 +55,328 @@
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock x:Name="Output" Text="Status: Gotowy" FontSize="16" FontWeight="Bold"/>
                         <StackPanel Orientation="Horizontal" Margin="0,10">
-                            <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
-                            <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Click="AutoPickToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
-                            <ToggleButton x:Name="AutoRunesToggleButton" Content="AUTO RUNES" Click="AutoRunesToggleButton_Click" Width="150" Height="40"/>
+                            <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0" IsChecked="False"/>
+                            <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Click="AutoPickToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
+                            <ToggleButton x:Name="AutoRunesToggleButton" Content="AUTO RUNES" Click="AutoRunesToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
+                            <StackPanel Orientation="Vertical" Margin="10,0,0,0">
+                            <ToggleButton x:Name="AutoSkinToggleButton" Content="AUTO SKIN" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
+
+                            <!-- Stylizowany ComboBox pod przyciskiem -->
+                            <ComboBox x:Name="AutoSkinModeCombo" Width="120" Height="25" Margin="0,5,0,0" Background="#1E1E1E" Foreground="Gold" BorderBrush="Gold" BorderThickness="1">
+                                <ComboBox.Resources>
+                                    <!-- Usunięcie białego tła przy najechaniu -->
+                                    <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="#2D2D2D" />
+                                    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#444" />
+                                </ComboBox.Resources>
+                                <ComboBoxItem Content="LOSOWY" IsSelected="True" Tag="Random"/>
+                                <ComboBoxItem Content="NAJDROŻSZY" Tag="Drip"/>
+                                <ComboBoxItem Content="NAJNOWSZY" Tag="Newest"/>
+                            </ComboBox>
                         </StackPanel>
                     </StackPanel>
+                    </StackPanel>
+                    <Grid Margin="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <!-- Wybór Champa -->
+                            <RowDefinition Height="*"/>
+                            <!-- Siatka ról -->
+                        </Grid.RowDefinitions>
 
-                    <UniformGrid Columns="3">
-                        <StackPanel Margin="5">
-                            <TextBlock Text="DODAJ POSTAĆ" FontWeight="Bold"/>
-                            <ComboBox x:Name="AllChampsCombo" DisplayMemberPath="name" SelectedValuePath="id" Margin="0,5"/>
-                            <Button Content="DODAJ DO PICKÓW" Click="AddPick_Click" Margin="0,2" Height="30" Background="DarkCyan"/>
-                            <Button Content="DODAJ DO BANÓW" Click="AddBan_Click" Margin="0,0,0,10" Height="30" Background="DarkRed"/>
+                        <!-- GÓRA: Wybór postaci i przyciski szybkiego dodawania -->
+                        <StackPanel Grid.Row="0" Margin="0,0,0,15">
+                            <StackPanel Grid.Row="0" Margin="0,0,0,15">
+                                <TextBlock Text="WYBIERZ CHAMPIONA:" Foreground="Gray" FontSize="10" FontWeight="Bold" Margin="5,0,0,2"/>
+
+                                <Grid>
+                                    <!-- NOWA WYSZUKIWARKA (Widoczna) -->
+                                    <TextBox x:Name="ChampSearchBox" 
+                 Height="30" 
+                 Background="#2D2D2D" 
+                 Foreground="White" 
+                 VerticalContentAlignment="Center" 
+                 Padding="30,0,10,0"
+                 TextChanged="ChampSearchBox_TextChanged"
+                 BorderBrush="#444"/>
+                                    <TextBlock Text="🔍" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0,0,0" Foreground="Gray" IsHitTestVisible="False"/>
+
+                                    <!-- STARY COMBOBOX (Ukryty, ale potrzebny dla logiki bota) -->
+                                    <ComboBox x:Name="AllChampsCombo" Visibility="Collapsed" DisplayMemberPath="name"/>
+
+                                    <!-- DYMEK Z PODPOWIEDZIAMI -->
+                                    <Popup x:Name="ChampPopup" StaysOpen="False" PlacementTarget="{Binding ElementName=ChampSearchBox}" Placement="Bottom" AllowsTransparency="True">
+                                        <Border Background="#2D2D2D" BorderBrush="Gold" BorderThickness="1" Width="{Binding ElementName=ChampSearchBox, Path=ActualWidth}">
+                                            <ListBox x:Name="ChampSuggestions" 
+                         MaxHeight="200" 
+                         Background="Transparent" 
+                         Foreground="White" 
+                         DisplayMemberPath="name"
+                         SelectionChanged="ChampSuggestions_SelectionChanged">
+                                                <ListBox.ItemContainerStyle>
+                                                    <Style TargetType="ListBoxItem">
+                                                        <Setter Property="Padding" Value="10,5"/>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#444"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ListBox.ItemContainerStyle>
+                                            </ListBox>
+                                        </Border>
+                                    </Popup>
+                                </Grid>
+                            </StackPanel>
+
+
+                            <!-- Rząd DODAJ PICK (Zielony) -->
+                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                <TextBlock Text="DODAJ PICK:" Width="80" VerticalAlignment="Center" Foreground="LightGreen" FontSize="10" FontWeight="Bold"/>
+                                <Button Content="TOP" Click="AddPickRole_Click" Tag="TOP" Width="45" Background="#1B5E20" Foreground="White" Margin="2,0"/>
+                                <Button Content="JNG" Click="AddPickRole_Click" Tag="JNG" Width="45" Background="#1B5E20" Foreground="White" Margin="2,0"/>
+                                <Button Content="MID" Click="AddPickRole_Click" Tag="MID" Width="45" Background="#1B5E20" Foreground="White" Margin="2,0"/>
+                                <Button Content="BOT" Click="AddPickRole_Click" Tag="BOT" Width="45" Background="#1B5E20" Foreground="White" Margin="2,0"/>
+                                <Button Content="SUP" Click="AddPickRole_Click" Tag="SUP" Width="45" Background="#1B5E20" Foreground="White" Margin="2,0"/>
+                            </StackPanel>
+
+                            <!-- Rząd DODAJ BAN (Czerwony) -->
+                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                <TextBlock Text="DODAJ BAN:" Width="80" VerticalAlignment="Center" Foreground="IndianRed" FontSize="10" FontWeight="Bold"/>
+                                <Button Content="TOP" Click="AddBanRole_Click" Tag="TOP" Width="45" Background="#B71C1C" Foreground="White" Margin="2,0"/>
+                                <Button Content="JNG" Click="AddBanRole_Click" Tag="JNG" Width="45" Background="#B71C1C" Foreground="White" Margin="2,0"/>
+                                <Button Content="MID" Click="AddBanRole_Click" Tag="MID" Width="45" Background="#B71C1C" Foreground="White" Margin="2,0"/>
+                                <Button Content="BOT" Click="AddBanRole_Click" Tag="BOT" Width="45" Background="#B71C1C" Foreground="White" Margin="2,0"/>
+                                <Button Content="SUP" Click="AddBanRole_Click" Tag="SUP" Width="45" Background="#B71C1C" Foreground="White" Margin="2,0"/>
+                            </StackPanel>
                         </StackPanel>
 
-                        <DockPanel Margin="5">
-                            <TextBlock Text="PRIORYTETY PICK" DockPanel.Dock="Top"/>
-                            <Button Content="USUŃ" Click="RemovePick_Click" DockPanel.Dock="Bottom"/>
-                            <ListBox x:Name="PickPriorityList" DisplayMemberPath="name" SelectedValuePath="id"/>
-                        </DockPanel>
+                        <!-- ŚRODEK: 5 Kolumn dla każdej roli -->
+                        <UniformGrid Grid.Row="1" Columns="5">
+                            <!-- Powtórz ten blok dla każdej roli (TOP, JNG, MID, ADC, SUP) -->
+                            <!-- KOLUMNA ROLI -->
+                            <Border Margin="2" BorderThickness="1" CornerRadius="8">
+                                <!-- TUTAJ USTALASZ INDYWIDUALNY GRADIENT DLA LINII -->
+                                <Border.BorderBrush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="Gold" Offset="0.0"/>
+                                        <!-- Jasny szary (góra) -->
+                                        <GradientStop Color="#2D2D2D" Offset="1.0"/>
+                                        <!-- Tło (dół) -->
+                                    </LinearGradientBrush>
+                                </Border.BorderBrush>
 
-                        <DockPanel Margin="5">
-                            <TextBlock Text="PRIORYTETY BAN" DockPanel.Dock="Top"/>
-                            <Button Content="USUŃ" Click="RemoveBan_Click" DockPanel.Dock="Bottom"/>
-                            <ListBox x:Name="BanPriorityList" DisplayMemberPath="name" SelectedValuePath="id"/>
-                        </DockPanel>
-                    </UniformGrid>
+                                <Grid Background="Transparent">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- Nagłówek -->
+                                        <RowDefinition Height="1*"/>
+                                        <!-- Picki -->
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- Separator -->
+                                        <RowDefinition Height="1*"/>
+                                        <!-- Bany -->
+                                    </Grid.RowDefinitions>
+
+                                    <!-- NAGŁÓWEK (Zamiast Header z GroupBox) -->
+                                    <TextBlock Grid.Row="0" Text="TOP" Foreground="Gold" FontWeight="Bold" 
+                   HorizontalAlignment="Center" Margin="0,5"/>
+
+                                    <!-- SEKCJA PICK -->
+                                    <DockPanel Grid.Row="1" Margin="5,0">
+                                        <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
+                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="TOP_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <ListBox x:Name="TOP_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
+                                    </DockPanel>
+
+                                    <Separator Grid.Row="2" Background="#333" Margin="5,2"/>
+
+                                    <!-- SEKCJA BAN -->
+                                    <DockPanel Grid.Row="3" Margin="5,0,5,5">
+                                        <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
+                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="TOP_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <ListBox x:Name="TOP_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
+                                    </DockPanel>
+                                </Grid>
+                            </Border>
+                            <Border Margin="2" BorderThickness="1" CornerRadius="8">
+                                <!-- TUTAJ USTALASZ INDYWIDUALNY GRADIENT DLA LINII -->
+                                <Border.BorderBrush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="Gold" Offset="0.0"/>
+                                        <!-- Jasny szary (góra) -->
+                                        <GradientStop Color="#2D2D2D" Offset="1.0"/>
+                                        <!-- Tło (dół) -->
+                                    </LinearGradientBrush>
+                                </Border.BorderBrush>
+
+                                <Grid Background="Transparent">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- Nagłówek -->
+                                        <RowDefinition Height="1*"/>
+                                        <!-- Picki -->
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- Separator -->
+                                        <RowDefinition Height="1*"/>
+                                        <!-- Bany -->
+                                    </Grid.RowDefinitions>
+
+                                    <!-- NAGŁÓWEK (Zamiast Header z GroupBox) -->
+                                    <TextBlock Grid.Row="0" Text="JUNGLE" Foreground="Gold" FontWeight="Bold" 
+                   HorizontalAlignment="Center" Margin="0,5"/>
+
+                                    <!-- SEKCJA PICK -->
+                                    <DockPanel Grid.Row="1" Margin="5,0">
+                                        <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
+                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="JNG_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <ListBox x:Name="JNG_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
+                                    </DockPanel>
+
+                                    <Separator Grid.Row="2" Background="#333" Margin="5,2"/>
+
+                                    <!-- SEKCJA BAN -->
+                                    <DockPanel Grid.Row="3" Margin="5,0,5,5">
+                                        <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
+                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="JNG_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <ListBox x:Name="JNG_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
+                                    </DockPanel>
+                                </Grid>
+                            </Border>
+                            <Border Margin="2" BorderThickness="1" CornerRadius="8">
+                                <!-- TUTAJ USTALASZ INDYWIDUALNY GRADIENT DLA LINII -->
+                                <Border.BorderBrush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="Gold" Offset="0.0"/>
+                                        <!-- Jasny szary (góra) -->
+                                        <GradientStop Color="#2D2D2D" Offset="1.0"/>
+                                        <!-- Tło (dół) -->
+                                    </LinearGradientBrush>
+                                </Border.BorderBrush>
+
+                                <Grid Background="Transparent">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- Nagłówek -->
+                                        <RowDefinition Height="1*"/>
+                                        <!-- Picki -->
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- Separator -->
+                                        <RowDefinition Height="1*"/>
+                                        <!-- Bany -->
+                                    </Grid.RowDefinitions>
+
+                                    <!-- NAGŁÓWEK (Zamiast Header z GroupBox) -->
+                                    <TextBlock Grid.Row="0" Text="MID" Foreground="Gold" FontWeight="Bold" 
+                   HorizontalAlignment="Center" Margin="0,5"/>
+
+                                    <!-- SEKCJA PICK -->
+                                    <DockPanel Grid.Row="1" Margin="5,0">
+                                        <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
+                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="MID_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <ListBox x:Name="MID_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
+                                    </DockPanel>
+
+                                    <Separator Grid.Row="2" Background="#333" Margin="5,2"/>
+
+                                    <!-- SEKCJA BAN -->
+                                    <DockPanel Grid.Row="3" Margin="5,0,5,5">
+                                        <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
+                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="MID_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <ListBox x:Name="MID_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
+                                    </DockPanel>
+                                </Grid>
+                            </Border>
+                            <Border Margin="2" BorderThickness="1" CornerRadius="8">
+                                <!-- TUTAJ USTALASZ INDYWIDUALNY GRADIENT DLA LINII -->
+                                <Border.BorderBrush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="Gold" Offset="0.0"/>
+                                        <!-- Jasny szary (góra) -->
+                                        <GradientStop Color="#2D2D2D" Offset="1.0"/>
+                                        <!-- Tło (dół) -->
+                                    </LinearGradientBrush>
+                                </Border.BorderBrush>
+
+                                <Grid Background="Transparent">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- Nagłówek -->
+                                        <RowDefinition Height="1*"/>
+                                        <!-- Picki -->
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- Separator -->
+                                        <RowDefinition Height="1*"/>
+                                        <!-- Bany -->
+                                    </Grid.RowDefinitions>
+
+                                    <!-- NAGŁÓWEK (Zamiast Header z GroupBox) -->
+                                    <TextBlock Grid.Row="0" Text="BOT" Foreground="Gold" FontWeight="Bold" 
+                   HorizontalAlignment="Center" Margin="0,5"/>
+
+                                    <!-- SEKCJA PICK -->
+                                    <DockPanel Grid.Row="1" Margin="5,0">
+                                        <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
+                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="BOT_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <ListBox x:Name="BOT_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
+                                    </DockPanel>
+
+                                    <Separator Grid.Row="2" Background="#333" Margin="5,2"/>
+
+                                    <!-- SEKCJA BAN -->
+                                    <DockPanel Grid.Row="3" Margin="5,0,5,5">
+                                        <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
+                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="BOT_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <ListBox x:Name="BOT_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
+                                    </DockPanel>
+                                </Grid>
+                            </Border>
+                            <Border Margin="2" BorderThickness="1" CornerRadius="8">
+                                <!-- TUTAJ USTALASZ INDYWIDUALNY GRADIENT DLA LINII -->
+                                <Border.BorderBrush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="Gold" Offset="0.0"/>
+                                        <!-- Jasny szary (góra) -->
+                                        <GradientStop Color="#2D2D2D" Offset="1.0"/>
+                                        <!-- Tło (dół) -->
+                                    </LinearGradientBrush>
+                                </Border.BorderBrush>
+
+                                <Grid Background="Transparent">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- Nagłówek -->
+                                        <RowDefinition Height="1*"/>
+                                        <!-- Picki -->
+                                        <RowDefinition Height="Auto"/>
+                                        <!-- Separator -->
+                                        <RowDefinition Height="1*"/>
+                                        <!-- Bany -->
+                                    </Grid.RowDefinitions>
+
+                                    <!-- NAGŁÓWEK (Zamiast Header z GroupBox) -->
+                                    <TextBlock Grid.Row="0" Text="SUPPORT" Foreground="Gold" FontWeight="Bold" 
+                   HorizontalAlignment="Center" Margin="0,5"/>
+
+                                    <!-- SEKCJA PICK -->
+                                    <DockPanel Grid.Row="1" Margin="5,0">
+                                        <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
+                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="SUP_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <ListBox x:Name="SUP_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
+                                    </DockPanel>
+
+                                    <Separator Grid.Row="2" Background="#333" Margin="5,2"/>
+
+                                    <!-- SEKCJA BAN -->
+                                    <DockPanel Grid.Row="3" Margin="5,0,5,5">
+                                        <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
+                                        <Button DockPanel.Dock="Bottom" Content="usuń" Click="RemoveFromRole_Click" Tag="SUP_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <ListBox x:Name="SUP_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
+                                    </DockPanel>
+                                </Grid>
+                            </Border>
+                            <!-- ... JNG_List, MID_List itd. ... -->
+                        </UniformGrid>
+                    </Grid>
                 </DockPanel>
             </TabItem>
 

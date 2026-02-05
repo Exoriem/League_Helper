@@ -38,6 +38,11 @@ namespace LolWpfApp
         public List<int> selectedPerkIds { get; set; }
         public bool current { get; set; }
     }
+    public class DraftConfig
+    {
+        public Dictionary<string, List<int>> Picks { get; set; } = new Dictionary<string, List<int>>();
+        public Dictionary<string, List<int>> Bans { get; set; } = new Dictionary<string, List<int>>();
+    }
     public partial class MainWindow : Window
     {
         public class DataDragonResponse { public Dictionary<string, ChampionData> data { get; set; } }
@@ -367,6 +372,8 @@ namespace LolWpfApp
                         // 3. Przypisujemy do ComboBoxów
                         AllChampsCombo.ItemsSource = sortedChamps;
                         RuneChampCombo.ItemsSource = sortedChamps;
+                        this.sortedAll = sortedChamps;
+                        LoadDraftSettings();
                     }
                     catch (Exception ex)
                     {
@@ -433,6 +440,54 @@ namespace LolWpfApp
                 SkinsList.ItemsSource = list;
             }
         }
+
+        private void AddPickRole_Click(object sender, RoutedEventArgs e)
+        {
+            var champ = AllChampsCombo.SelectedItem as ChampionInfo;
+            string role = (sender as Button).Tag.ToString();
+            if (champ == null) return;
+
+            ListBox target = (ListBox)this.FindName(role + "_Picks");
+            if (!target.Items.Cast<ChampionInfo>().Any(x => x.id == champ.id)) {
+                target.Items.Add(champ);
+                SaveDraftSettings();
+            }
+        }
+
+        private void AddBanRole_Click(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as Button;
+            if (btn == null || AllChampsCombo.SelectedItem == null) return;
+
+            string rolePrefix = btn.Tag.ToString(); // np. "TOP"
+            var champ = AllChampsCombo.SelectedItem as ChampionInfo;
+
+            // Szukamy ListBoxa o nazwie np. TOP_Bans
+            ListBox targetList = (ListBox)this.FindName(rolePrefix + "_Bans");
+
+            if (targetList != null)
+            {
+                // Sprawdzamy czy champ już tam jest
+                bool exists = targetList.Items.Cast<ChampionInfo>().Any(x => x.id == champ.id);
+                if (!exists)
+                {
+                    targetList.Items.Add(champ);
+                    SaveDraftSettings();
+                }
+            }
+        }
+        private void RemoveFromRole_Click(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as Button;
+            if (btn == null) return;
+
+            ListBox targetList = (ListBox)this.FindName(btn.Tag.ToString());
+            if (targetList != null && targetList.SelectedItem != null)
+            {
+                targetList.Items.Remove(targetList.SelectedItem);
+                SaveDraftSettings();
+            }
+        }
         private async void AutoAcceptToggleButton_Click(object sender, RoutedEventArgs e)
         {
             var btn = sender as System.Windows.Controls.Primitives.ToggleButton;
@@ -487,6 +542,7 @@ namespace LolWpfApp
         {
             var btn = sender as System.Windows.Controls.Primitives.ToggleButton;
             if (btn?.IsChecked != true) return;
+
             await Task.Run(async () =>
             {
                 while (true)
@@ -495,14 +551,7 @@ namespace LolWpfApp
                     List<int> pickIds = new List<int>();
                     List<int> banIds = new List<int>();
 
-                    Dispatcher.Invoke(() => {
-                        stillEnabled = AutoPickToggleButton.IsChecked ?? false;
-                        // Pobieramy wszystkie ID z ListBoxów w kolejności
-                        pickIds = PickPriorityList.Items.Cast<ChampionInfo>().Select(x => x.id).ToList();
-                        banIds = BanPriorityList.Items.Cast<ChampionInfo>().Select(x => x.id).ToList();
-                    });
-
-                    if (!stillEnabled) break;
+                    if (lcuClient == null) break;
 
                     try
                     {
@@ -511,18 +560,43 @@ namespace LolWpfApp
                         {
                             var session = JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement;
                             int myCellId = session.GetProperty("localPlayerCellId").GetInt32();
-                            var actions = session.GetProperty("actions");
 
-                            // Pobierz aktualne bany i picki z lobby (aby wiedzieć co jest zajęte)
+                            // WYKRYWANIE ROLI
+                            var me = session.GetProperty("myTeam").EnumerateArray().FirstOrDefault(p => p.GetProperty("cellId").GetInt32() == myCellId);
+                            string assignedRole = me.GetProperty("assignedPosition").GetString().ToUpper();
+
+                            // Mapowanie roli na prefix list (LCU: UTILITY -> SUP, BOTTOM -> ADC)
+                            string prefix = assignedRole switch
+                            {
+                                "TOP" => "TOP",
+                                "JUNGLE" => "JNG",
+                                "MIDDLE" => "MID",
+                                "BOTTOM" => "BOT",
+                                "UTILITY" => "SUP",
+                                _ => "MID" // Fallback na MID
+                            };
+
+                            Dispatcher.Invoke(() => {
+                                stillEnabled = AutoPickToggleButton.IsChecked ?? false;
+
+                                // Pobieramy ID z list dynamicznie na podstawie roli
+                                var picksBox = (ListBox)this.FindName($"{prefix}_Picks");
+                                var bansBox = (ListBox)this.FindName($"{prefix}_Bans");
+
+                                if (picksBox != null) pickIds = picksBox.Items.Cast<ChampionInfo>().Select(x => x.id).ToList();
+                                if (bansBox != null) banIds = bansBox.Items.Cast<ChampionInfo>().Select(x => x.id).ToList();
+                            });
+
+                            if (!stillEnabled) break;
+
+                            var actions = session.GetProperty("actions");
                             var lockedIds = new HashSet<int>();
 
-                            // Sprawdź bany
                             foreach (var actionGroup in actions.EnumerateArray())
                                 foreach (var action in actionGroup.EnumerateArray())
                                     if (action.GetProperty("completed").GetBoolean())
                                         lockedIds.Add(action.GetProperty("championId").GetInt32());
 
-                            // Sprawdź picki obu drużyn
                             foreach (var player in session.GetProperty("myTeam").EnumerateArray())
                                 lockedIds.Add(player.GetProperty("championId").GetInt32());
                             foreach (var player in session.GetProperty("theirTeam").EnumerateArray())
@@ -541,30 +615,24 @@ namespace LolWpfApp
                                     if (actorCellId == myCellId && !completed)
                                     {
                                         int finalId = 0;
-
                                         if (type == "ban" && isInProgress)
                                         {
-                                            // BANOWANIE: Tylko gdy trwa (isInProgress)
                                             finalId = banIds.FirstOrDefault(id => !lockedIds.Contains(id));
                                             if (finalId > 0)
                                             {
                                                 var body = new { championId = finalId, completed = true };
-                                                var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
-                                                await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}", content);
+                                                await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}",
+                                                    new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
                                             }
                                         }
                                         else if (type == "pick")
                                         {
-                                            // PICKOWANIE (Intent + Właściwy Pick)
                                             finalId = pickIds.FirstOrDefault(id => !lockedIds.Contains(id));
-
                                             if (finalId > 0)
                                             {
-                                                // KLUCZ: Jeśli trwa nasza kolej (isInProgress), dajemy completed: true (Lock In).
-                                                // Jeśli to tylko faza intencji, dajemy completed: false (tylko podświetla).
                                                 var body = new { championId = finalId, completed = isInProgress };
-                                                var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
-                                                await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}", content);
+                                                await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}",
+                                                    new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
                                             }
                                         }
                                     }
@@ -572,12 +640,10 @@ namespace LolWpfApp
                             }
                         }
                     }
-                    catch { /* Oczekiwanie */ }
+                    catch { }
                     await Task.Delay(500);
                 }
             });
-
-
         }
 
 
@@ -858,6 +924,38 @@ namespace LolWpfApp
             }
         }
 
+        private void ChampSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            string filter = ChampSearchBox.Text.ToLower();
+
+            // Jeśli wpisałeś min. 1 znak, szukamy
+            if (!string.IsNullOrWhiteSpace(filter) && sortedAll != null)
+            {
+                var suggestions = sortedAll.Where(c => c.name.ToLower().Contains(filter)).ToList();
+                if (suggestions.Any())
+                {
+                    ChampSuggestions.ItemsSource = suggestions;
+                    ChampPopup.IsOpen = true;
+                    return;
+                }
+            }
+            ChampPopup.IsOpen = false;
+        }
+
+        private void ChampSuggestions_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (ChampSuggestions.SelectedItem is ChampionInfo selected)
+            {
+                // 1. Wpisz nazwę do pola tekstowego
+                ChampSearchBox.Text = selected.name;
+
+                // 2. KLUCZ: Ustaw to samo w ukrytym ComboBoxie!
+                AllChampsCombo.SelectedItem = selected;
+
+                // 3. Zamknij dymek
+                ChampPopup.IsOpen = false;
+            }
+        }
 
 
         // --- HELPERS ---
@@ -1030,10 +1128,6 @@ namespace LolWpfApp
         }
 
 
-        private void AddPick_Click(object s, RoutedEventArgs e) { if (AllChampsCombo.SelectedItem is ChampionInfo c) PickPriorityList.Items.Add(c); }
-        private void AddBan_Click(object s, RoutedEventArgs e) { if (AllChampsCombo.SelectedItem is ChampionInfo c) BanPriorityList.Items.Add(c); }
-        private void RemovePick_Click(object s, RoutedEventArgs e) => PickPriorityList.Items.Remove(PickPriorityList.SelectedItem);
-        private void RemoveBan_Click(object s, RoutedEventArgs e) => BanPriorityList.Items.Remove(BanPriorityList.SelectedItem);
         private async void LoadPathIcons()
         {
             // Mapa ID -> Nazwa pliku w Twoim kliencie gry
@@ -1171,7 +1265,47 @@ namespace LolWpfApp
             public string iconPath { get; set; } // Zawiera ścieżkę typu /lol-game-data/assets/...
         }
 
+        private void SaveDraftSettings()
+        {
+            var config = new DraftConfig();
+            string[] roles = { "TOP", "JNG", "MID", "BOT", "SUP" };
 
+            foreach (var r in roles)
+            {
+                var picks = (ListBox)this.FindName($"{r}_Picks");
+                var bans = (ListBox)this.FindName($"{r}_Bans");
+
+                config.Picks[r] = picks.Items.Cast<ChampionInfo>().Select(x => x.id).ToList();
+                config.Bans[r] = bans.Items.Cast<ChampionInfo>().Select(x => x.id).ToList();
+            }
+            File.WriteAllText("draft_config.json", JsonSerializer.Serialize(config));
+        }
+        private void LoadDraftSettings()
+        {
+            if (!File.Exists("draft_config.json")) return;
+            try
+            {
+                var config = JsonSerializer.Deserialize<DraftConfig>(File.ReadAllText("draft_config.json"));
+                string[] roles = { "TOP", "JNG", "MID", "BOT", "SUP" };
+                string[] types = { "Picks", "Bans" };
+
+                foreach (var r in roles)
+                {
+                    foreach (var t in types)
+                    {
+                        var lb = (ListBox)this.FindName($"{r}_{t}");
+                        var ids = t == "Picks" ? config.Picks[r] : config.Bans[r];
+
+                        foreach (int id in ids)
+                        {
+                            var champ = sortedAll.FirstOrDefault(c => c.id == id);
+                            if (champ != null) lb.Items.Add(champ);
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
 
 
         // TU FUNKCJE
