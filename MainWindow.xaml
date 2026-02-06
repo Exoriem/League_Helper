@@ -3,6 +3,73 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="MyLolApp" Height="700" Width="900" Background="#1E1E1E">
     <Window.Resources>
+        <Style TargetType="GridViewColumnHeader">
+            <Setter Property="Background" Value="#1E1E1E"/>
+            <Setter Property="Foreground" Value="Gold"/>
+            <Setter Property="BorderBrush" Value="Gold"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridViewColumnHeader">
+                        <!-- Border z nazwą HeaderBorder, żeby triggery mogły go namierzyć -->
+                        <Border x:Name="HeaderBorder" 
+                        Background="{TemplateBinding Background}" 
+                        BorderBrush="Gold" 
+                        BorderThickness="0,0,0,2" 
+                        Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- HOVER: Minimalne podświetlenie i łapka -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="HeaderBorder" Property="Background" Value="#2D2D2D"/>
+                                <!-- Lekkie rozjaśnienie -->
+                                <Setter Property="Cursor" Value="Hand"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ListViewItem">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <!-- RowBorder to tło wiersza, które będziemy kolorować -->
+                        <Border x:Name="RowBorder" 
+                        Background="{TemplateBinding Background}" 
+                        BorderBrush="Transparent" 
+                        BorderThickness="0" 
+                        Padding="0" 
+                        Margin="0,1">
+
+                            <!-- KLUCZOWA POPRAWKA: Bindujemy kolumny przez TemplatedParent -->
+                            <GridViewRowPresenter Columns="{Binding Path=View.Columns, RelativeSource={RelativeSource AncestorType=ListView}}" 
+                                          VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- HOVER: Mroczne podświetlenie przy najechaniu -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RowBorder" Property="Background" Value="#3D3D3D"/>
+                            </Trigger>
+                            <!-- SELECTED: Efekt po kliknięciu -->
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="RowBorder" Property="Background" Value="#4A4A4A"/>
+                                <Setter TargetName="RowBorder" Property="BorderBrush" Value="Gold"/>
+                                <Setter TargetName="RowBorder" Property="BorderThickness" Value="2,0,0,0"/>
+                                <!-- Złota kreska z lewej -->
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style TargetType="{x:Type ScrollBar}">
             <Setter Property="Stylus.IsPressAndHoldEnabled" Value="false"/>
             <Setter Property="Stylus.IsFlicksEnabled" Value="false"/>
@@ -286,42 +353,55 @@
         <Style TargetType="TabItem">
             <Setter Property="Width" Value="180"/>
             <Setter Property="Height" Value="35"/>
-
             <Setter Property="Margin" Value="3,3,3,0"/>
-            <!-- 5 to odstęp między zakładkami -->
             <Setter Property="Padding" Value="10,5"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border Name="Border" Background="{TemplateBinding Background}" BorderBrush="Gray" BorderThickness="0,0,0,0" CornerRadius="0,0,0,0">
+                        <!-- 1. DEFINICJA WYGLĄDU -->
+                        <Border Name="Border" Background="{TemplateBinding Background}" BorderThickness="0">
                             <ContentPresenter x:Name="ContentSite" ContentSource="Header" Margin="12,7,12,2" HorizontalAlignment="Center"/>
                         </Border>
+
+                        <!-- 2. DEFINICJA ZACHOWANIA (TRIGGERS) -->
                         <ControlTemplate.Triggers>
+                            <!-- PODSTAWA: NIEWYBRANY -->
+                            <Trigger Property="IsSelected" Value="False">
+                                <Setter TargetName="Border" Property="Background" Value="#3D3D3D"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+
+                            <!-- TWOJA ZŁOTA GÓRA: WYBRANY -->
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Border" Property="Background">
                                     <Setter.Value>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                             <GradientStop Color="Gold" Offset="0.0"/>
-                                            <!-- Jaśniejszy góra -->
                                             <GradientStop Color="#2D2D2D" Offset="0.2"/>
-                                            <!-- Środek -->
                                             <GradientStop Color="#2D2D2D" Offset="1.0"/>
-                                            <!-- Ciemny dół -->
                                         </LinearGradientBrush>
                                     </Setter.Value>
                                 </Setter>
                                 <Setter Property="Foreground" Value="Gold"/>
                             </Trigger>
-                            <Trigger Property="IsSelected" Value="False">
-                                <Setter TargetName="Border" Property="Background" Value="#3D3D3D"/>
-                                <Setter Property="Foreground" Value="White"/>
-                            </Trigger>
+
+                            <!-- HOVER: TYLKO DLA NIEWYBRANYCH (Musi być na samym dole!) -->
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsSelected" Value="False"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Border" Property="Background" Value="#4A4A4A"/>
+                                <Setter Property="Foreground" Value="Gold"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                            </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        
+
+
     </Window.Resources>
 
     <Grid>
