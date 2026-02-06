@@ -126,7 +126,8 @@ namespace LolWpfApp
 
             foreach (int sId in spellIds)
             {
-                var spellBtn = new Button { Width = 45, Height = 45, Margin = new Thickness(2), Tag = sId };
+                var spellBtn = new Button { Width = 45, Height = 45, Margin = new Thickness(2), Tag = sId, Style = (Style)FindResource("SpellSelectButtonStyle")
+                };
                 // SZUKAMY ŚCIEŻKI PO ID
                 var spellInfo = allSpells?.FirstOrDefault(x => x.id == sId);
                 if (spellInfo != null)
