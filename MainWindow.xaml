@@ -3,6 +3,29 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="MyLolApp" Height="700" Width="900" Background="#1E1E1E">
     <Window.Resources>
+        <Style x:Key="PathButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="PathBorder" 
+                        Background="{TemplateBinding Background}" 
+                        CornerRadius="5" 
+                        Padding="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- HOVER: Szare tło zamiast białego -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="PathBorder" Property="Background" Value="#33FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="SaveRunesBtnStyle" TargetType="Button">
             <Setter Property="Background" Value="#1A331A"/>
             <!-- Bardzo ciemna zieleń -->
@@ -913,6 +936,18 @@
 
             <!-- ZAKŁADKA 3: EDYTOR RUN -->
             <TabItem Header="RUNES EDITOR">
+                <Grid>
+                <Image x:Name="SelectedChampBackground" 
+               Grid.ColumnSpan="2" 
+               Stretch="UniformToFill" 
+               Opacity="0.15" 
+               IsHitTestVisible="False"
+               HorizontalAlignment="Center" 
+               VerticalAlignment="Center">
+                    <Image.Effect>
+                        <BlurEffect Radius="1"/>
+                    </Image.Effect>
+                </Image>
                 <Grid Margin="10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="250"/>
@@ -985,8 +1020,12 @@
 
 
                     <!-- PRAWY PANEL: DRZEWKO -->
-                    <ScrollViewer Grid.Column="1">
-                        <Grid x:Name="RuneEditorUI" Margin="10,5,0,0">
+                        <ScrollViewer Grid.Column="1"
+              Background="Transparent" 
+              VerticalScrollBarVisibility="Hidden" 
+              HorizontalScrollBarVisibility="Disabled">
+                            <Grid x:Name="RuneEditorUI" Margin="10,5,0,0">
+                            <!-- Żeby nie blokował klikania w runy -->
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.2*"/>
                                 <!-- Lewo -->
@@ -995,75 +1034,78 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- LEWA KOLUMNA: PRIMARY PATH (Poprawione wyrównanie do góry) -->
+
                             <Border Grid.Column="0" 
             VerticalAlignment="Top" 
-            Background="#1E1E1E" BorderBrush="#333" BorderThickness="1" CornerRadius="8" Margin="0,0,5,0" Padding="10">
+            Background="#991E1E1E" BorderBrush="#333" BorderThickness="1" CornerRadius="8" Margin="0,0,5,0" Padding="10">
                                 <StackPanel>
                                     <TextBlock Text="PRIMARY PATH" FontWeight="Bold" Foreground="Gold" HorizontalAlignment="Center" Margin="0,0,0,10"/>
 
                                     <UniformGrid x:Name="PrimaryPathSelector" Columns="5" Height="50" Margin="0,0,0,10">
-                                        <Button Click="Path_Click" Tag="8000" Background="Transparent" BorderThickness="0">
+                                        <Button Click="Path_Click" Tag="8000" Background="Transparent" BorderThickness="0" Style="{StaticResource PathButtonStyle}">
                                             <Image x:Name="Img8000" Width="35"/>
                                         </Button>
-                                        <Button Click="Path_Click" Tag="8100" Background="Transparent" BorderThickness="0">
+                                        <Button Click="Path_Click" Tag="8100" Background="Transparent" BorderThickness="0" Style="{StaticResource PathButtonStyle}">
                                             <Image x:Name="Img8100" Width="35"/>
                                         </Button>
-                                        <Button Click="Path_Click" Tag="8200" Background="Transparent" BorderThickness="0">
+                                        <Button Click="Path_Click" Tag="8200" Background="Transparent" BorderThickness="0" Style="{StaticResource PathButtonStyle}">
                                             <Image x:Name="Img8200" Width="35"/>
                                         </Button>
-                                        <Button Click="Path_Click" Tag="8400" Background="Transparent" BorderThickness="0">
+                                        <Button Click="Path_Click" Tag="8400" Background="Transparent" BorderThickness="0" Style="{StaticResource PathButtonStyle}">
                                             <Image x:Name="Img8400" Width="35"/>
                                         </Button>
-                                        <Button Click="Path_Click" Tag="8300" Background="Transparent" BorderThickness="0">
+                                        <Button Click="Path_Click" Tag="8300" Background="Transparent" BorderThickness="0" Style="{StaticResource PathButtonStyle}">
                                             <Image x:Name="Img8300" Width="35"/>
                                         </Button>
                                     </UniformGrid>
 
                                     <StackPanel x:Name="PrimaryTreePanel" Visibility="Visible">
-                                        <UniformGrid x:Name="Row0" Columns="4" Margin="0,5"/>
-                                        <Separator Background="#333" Margin="5"/>
-                                        <UniformGrid x:Name="Row1" Columns="3" Margin="0,5"/>
-                                        <UniformGrid x:Name="Row2" Columns="3" Margin="0,5"/>
-                                        <UniformGrid x:Name="Row3" Columns="3" Margin="0,5"/>
-                                    </StackPanel>
+                                        <StackPanel x:Name="Row0" Orientation="Horizontal" HorizontalAlignment="Center" MinHeight="70" Margin="0,10"/>
+
+                                            <!-- Zrób to samo dla pozostałych: Row1, Row2, Row3... -->
+                                            <Separator Background="#333" Margin="5"/>
+                                            <StackPanel x:Name="Row1" Orientation="Horizontal" HorizontalAlignment="Center" MinHeight="60" Margin="0,5"/>
+                                            <StackPanel x:Name="Row2" Orientation="Horizontal" HorizontalAlignment="Center" MinHeight="60" Margin="0,5"/>
+                                            <StackPanel x:Name="Row3" Orientation="Horizontal" HorizontalAlignment="Center" MinHeight="60" Margin="0,5"/>
+                                        </StackPanel>
                                 </StackPanel>
                             </Border>
 
                             <!-- PRAWA KOLUMNA -->
                             <StackPanel Grid.Column="1" Margin="5,0,0,0" VerticalAlignment="Top">
 
-                                <Border Background="#1E1E1E" BorderBrush="#333" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10">
+                                <Border Background="#991E1E1E" BorderBrush="#333" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10">
                                     <StackPanel>
                                         <TextBlock Text="SECOND PATH" FontWeight="Bold" Foreground="Silver" HorizontalAlignment="Center" Margin="0,0,0,10"/>
                                         <UniformGrid x:Name="SecondaryPathSelector" Columns="5" Height="40" Margin="0,0,0,5">
                                             <!-- Ikony ścieżek pobocznych -->
-                                            <Button Click="Path_Click" Tag="8000" Background="Transparent" BorderThickness="0">
+                                            <Button Click="Path_Click" Tag="8000" Background="Transparent" BorderThickness="0" Style="{StaticResource PathButtonStyle}">
                                                 <Image Width="25" Source="https://raw.communitydragon.org"/>
                                             </Button>
-                                            <Button Click="Path_Click" Tag="8100" Background="Transparent" BorderThickness="0">
+                                            <Button Click="Path_Click" Tag="8100" Background="Transparent" BorderThickness="0" Style="{StaticResource PathButtonStyle}">
                                                 <Image Width="25" Source="https://raw.communitydragon.org"/>
                                             </Button>
-                                            <Button Click="Path_Click" Tag="8200" Background="Transparent" BorderThickness="0">
+                                            <Button Click="Path_Click" Tag="8200" Background="Transparent" BorderThickness="0" Style="{StaticResource PathButtonStyle}">
                                                 <Image Width="25" Source="https://raw.communitydragon.org"/>
                                             </Button>
-                                            <Button Click="Path_Click" Tag="8400" Background="Transparent" BorderThickness="0">
+                                            <Button Click="Path_Click" Tag="8400" Background="Transparent" BorderThickness="0" Style="{StaticResource PathButtonStyle}">
                                                 <Image Width="25" Source="https://raw.communitydragon.org"/>
                                             </Button>
-                                            <Button Click="Path_Click" Tag="8300" Background="Transparent" BorderThickness="0">
+                                            <Button Click="Path_Click" Tag="8300" Background="Transparent" BorderThickness="0" Style="{StaticResource PathButtonStyle}">
                                                 <Image Width="25" Source="https://raw.communitydragon.org"/>
                                             </Button>
                                         </UniformGrid>
 
                                         <StackPanel x:Name="SecondaryTreePanel" Visibility="Visible">
-                                            <UniformGrid x:Name="SecRow1" Columns="3" Margin="0,3"/>
-                                            <UniformGrid x:Name="SecRow2" Columns="3" Margin="0,3"/>
-                                            <UniformGrid x:Name="SecRow3" Columns="3" Margin="0,3"/>
+                                                <StackPanel x:Name="SecRow1" Orientation="Horizontal" HorizontalAlignment="Center"  MinHeight="60" Margin="0,5"/>
+                                                <StackPanel x:Name="SecRow2" Orientation="Horizontal" HorizontalAlignment="Center"  MinHeight="60" Margin="0,5"/>
+                                                <StackPanel x:Name="SecRow3" Orientation="Horizontal" HorizontalAlignment="Center"  MinHeight="60" Margin="0,5"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
 
                                 <!-- SEKCJA STATYSTYK (SHARDS - Poprawione wysokości) -->
-                                <Border Background="#1E1E1E" BorderBrush="#333" BorderThickness="1" CornerRadius="8" Padding="10">
+                                <Border Background="#991E1E1E" BorderBrush="#333" BorderThickness="1" CornerRadius="8" Padding="10">
                                     <StackPanel>
                                         <TextBlock Text="STATS" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" Margin="0,0,0,5"/>
                                         <!-- Usunięto sztywne Height, dodano MinHeight i Marginesy -->
@@ -1077,6 +1119,7 @@
 
                     </ScrollViewer>
                     
+                </Grid>
                 </Grid>
             </TabItem>
 

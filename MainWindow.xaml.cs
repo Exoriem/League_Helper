@@ -8,11 +8,15 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media.Imaging;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 
 namespace LolWpfApp
 {
+
     public class SkinItem
     {
         public string Name { get; set; }
@@ -123,7 +127,6 @@ namespace LolWpfApp
             foreach (int sId in spellIds)
             {
                 var spellBtn = new Button { Width = 45, Height = 45, Margin = new Thickness(2), Tag = sId };
-
                 // SZUKAMY ŚCIEŻKI PO ID
                 var spellInfo = allSpells?.FirstOrDefault(x => x.id == sId);
                 if (spellInfo != null)
@@ -230,6 +233,7 @@ namespace LolWpfApp
 
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
+
             try
             {
                 if (File.Exists(configPath))
@@ -701,7 +705,9 @@ namespace LolWpfApp
                 var slots = style.GetProperty("slots").EnumerateArray().ToList();
 
                 // Wybieramy odpowiednie rzędy z XAML
-                UniformGrid[] rows = isPrimary ? new[] { Row0, Row1, Row2, Row3 } : new[] { SecRow1, SecRow2, SecRow3 };
+                // Zmieniamy UniformGrid[] na Panel[] – teraz obsłuży i StackPanel i UniformGrid
+                Panel[] rows = isPrimary ? new Panel[] { Row0, Row1, Row2, Row3 } : new Panel[] { SecRow1, SecRow2, SecRow3 };
+
 
                 for (int i = 0; i < rows.Length; i++)
                 {
@@ -715,13 +721,34 @@ namespace LolWpfApp
                     {
                         int pId = perkIdProp.GetInt32();
 
+                        // 2. Ustawiamy rozmiar dynamicznie
+                        bool isKeystone = (isPrimary && i == 0);
+                        int size = isKeystone ? 60 : 45;
                         // Zapisujemy mapowanie rzędu (0,1,2,3 dla głównego | 1,2,3 dla pobocznego)
                         runeRowsMapping[pId] = slotIndex;
 
                         if (allPerks.TryGetValue(pId, out var perkData))
                         {
-                            var rBtn = new Button { Tag = pId, Width = 45, Height = 45, Margin = new Thickness(2), Background = System.Windows.Media.Brushes.Transparent };
+                            var rBtn = new Button { Tag = pId, Width = size, Height = size, Margin = new Thickness(2), Background = System.Windows.Media.Brushes.Transparent,
+                                Cursor = Cursors.Hand
+                            };
                             string iconPath = perkData.GetProperty("iconPath").GetString();
+
+                            ControlTemplate template = new ControlTemplate(typeof(Button));
+                            FrameworkElementFactory border = new FrameworkElementFactory(typeof(Border));
+                            border.Name = "RuneBorder";
+                            border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+                            border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
+                            border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
+                            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(25));
+
+                            FrameworkElementFactory content = new FrameworkElementFactory(typeof(ContentPresenter));
+                            content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+                            content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+                            border.AppendChild(content);
+
+                            template.VisualTree = border;
+                            rBtn.Template = template; // PRZYPISANIE SZABLONU
 
                             // Ładowanie obrazka z Twojej funkcji GetLcuImage
                             var img = new Image { Source = await GetLcuImage(iconPath) };
@@ -772,7 +799,7 @@ namespace LolWpfApp
         private void RefreshRuneUI()
         {
             // 1. GŁÓWNE DRZEWKO (Sloty 0-3)
-            UniformGrid[] primaryRows = { Row0, Row1, Row2, Row3 };
+            Panel[] primaryRows = { Row0, Row1, Row2, Row3 };
             for (int i = 0; i < primaryRows.Length; i++)
             {
                 if (primaryRows[i] == null) continue;
@@ -786,7 +813,7 @@ namespace LolWpfApp
             }
 
             // 2. POBOCZNE DRZEWKO (Sloty 4-5)
-            UniformGrid[] secondaryRows = { SecRow1, SecRow2, SecRow3 };
+            Panel[] secondaryRows = { SecRow1, SecRow2, SecRow3 };
             foreach (var row in secondaryRows)
             {
                 if (row == null) continue;
@@ -1059,10 +1086,13 @@ namespace LolWpfApp
                 RefreshRuneUI();
             }
         }
+        private readonly SemaphoreSlim _runeLock = new SemaphoreSlim(1, 1);
 
         // Funkcje pomocnicze
         private async Task LoadRuneTree(int styleId, bool isPrimary)
         {
+            await _runeLock.WaitAsync();
+
             if (styleId <= 0) return;
 
             try
@@ -1076,7 +1106,7 @@ namespace LolWpfApp
                 var slots = style.GetProperty("slots").EnumerateArray().ToList();
 
                 // 2. Wybierz kontenery
-                UniformGrid[] rows = isPrimary ? new[] { Row0, Row1, Row2, Row3 } : new[] { SecRow1, SecRow2, SecRow3 };
+                Panel[] rows = isPrimary ? new[] { Row0, Row1, Row2, Row3 } : new[] { SecRow1, SecRow2, SecRow3 };
                 if (isPrimary) PrimaryTreePanel.Visibility = Visibility.Visible;
                 else SecondaryTreePanel.Visibility = Visibility.Visible;
 
@@ -1094,7 +1124,25 @@ namespace LolWpfApp
 
                         if (allPerks.TryGetValue(pId, out var perkData))
                         {
-                            var rBtn = new Button { Tag = pId, Width = 45, Height = 45, Margin = new Thickness(2), Background = System.Windows.Media.Brushes.Transparent };
+                            var rBtn = new Button { Tag = pId, Width = 45, Height = 45, Margin = new Thickness(2), Background = System.Windows.Media.Brushes.Transparent,
+                                Cursor = Cursors.Hand
+                            };
+                            ControlTemplate template = new ControlTemplate(typeof(Button));
+                            FrameworkElementFactory border = new FrameworkElementFactory(typeof(Border));
+                            border.Name = "RuneBorder";
+                            border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+                            border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
+                            border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
+                            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(25));
+
+                            FrameworkElementFactory content = new FrameworkElementFactory(typeof(ContentPresenter));
+                            content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+                            content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+                            border.AppendChild(content);
+
+                            template.VisualTree = border;
+                            rBtn.Template = template; // PRZYPISANIE SZABLONU
+
                             string iconPath = perkData.GetProperty("iconPath").GetString();
                             rBtn.Content = new Image { Source = await GetLcuImage(iconPath) };
 
@@ -1112,6 +1160,10 @@ namespace LolWpfApp
                 }
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Błąd LoadRuneTree: " + ex.Message); }
+            finally
+            {
+                _runeLock.Release();
+            }
         }
 
         private void ResetRuneEditor()
@@ -1127,6 +1179,15 @@ namespace LolWpfApp
         private async void SetChampImageFromLCU(int id)
         {
             SelectedChampImage.Source = await GetLcuImage($"/lol-game-data/assets/v1/champion-icons/{id}.png");
+            // 1. Pobieramy dane championa, żeby znać jego "alias" (nazwę techniczną np. "Aatrox")
+            var champDataRaw = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-game-data/assets/v1/champions/{id}.json");
+            using var doc = JsonDocument.Parse(champDataRaw);
+            string alias = doc.RootElement.GetProperty("alias").GetString().ToLower(); // np. "lux" lub "aatrox"
+
+            // 2. Składamy Twoją sprawdzoną ścieżkę
+            // Używamy aliasu zamiast ID, bo tak LCU trzyma pliki uncentered
+            SelectedChampBackground.Source = await GetLcuImage($"/lol-game-data/assets/assets/characters/{alias}/skins/base/images/{alias}_splash_uncentered_0.jpg");
+
         }
         private async void LoadShardsUI()
         {
@@ -1157,7 +1218,31 @@ namespace LolWpfApp
                 rows[i].Children.Clear();
                 foreach (int sId in shards[i])
                 {
-                    var btn = new Button { Tag = sId, Width = 35, Height = 35, Margin = new Thickness(2), Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0) };
+                    var btn = new Button { Tag = sId, Width = 35, Height = 35, Margin = new Thickness(2), Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0),
+                        Cursor = Cursors.Hand
+                    };
+
+                    ControlTemplate template = new ControlTemplate(typeof(Button));
+                    FrameworkElementFactory border = new FrameworkElementFactory(typeof(Border));
+                    border.Name = "RuneBorder";
+                    border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+                    border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
+                    border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
+                    border.SetValue(Border.CornerRadiusProperty, new CornerRadius(25));
+
+                    FrameworkElementFactory content = new FrameworkElementFactory(typeof(ContentPresenter));
+                    content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+                    content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+                    border.AppendChild(content);
+
+                    // DODANIE HOVERA (Szare tło zamiast białego)
+                    Trigger mouseOverTrigger = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+                    mouseOverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromArgb(80, 255, 255, 255)), "RuneBorder"));
+                    mouseOverTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, Brushes.Gold, "RuneBorder"));
+
+                    template.VisualTree = border;
+                    template.Triggers.Add(mouseOverTrigger);
+                    btn.Template = template; // PRZYPISANIE SZABLONU
 
                     // Budujemy ścieżkę na podstawie Twojego znaleziska
                     string fileName = shardNames.ContainsKey(sId) ? shardNames[sId] : "adaptiveforceicon";
@@ -1222,43 +1307,69 @@ namespace LolWpfApp
         }
         private void UpdatePathAvailability()
         {
-            // Obsługujemy oba selektory (Główny i Poboczny)
             var primaryButtons = PrimaryPathSelector.Children.OfType<Button>().ToList();
             var secondaryButtons = SecondaryPathSelector.Children.OfType<Button>().ToList();
+
+            // Szablon, który pozwala na wyświetlanie ramek i usuwa biały kolor Windowsa
+            ControlTemplate pathTemplate = CreatePathButtonTemplate();
 
             // 1. OZŁACANIE GŁÓWNEJ ŚCIEŻKI
             foreach (var btn in primaryButtons)
             {
+                btn.Template = pathTemplate; // Wymuszamy mroczny szablon
                 int styleId = Convert.ToInt32(btn.Tag);
                 bool isSelected = styleId == currentPrimaryStyleId;
+
                 btn.BorderBrush = isSelected ? System.Windows.Media.Brushes.Gold : System.Windows.Media.Brushes.Transparent;
                 btn.BorderThickness = new Thickness(isSelected ? 2 : 0);
+                btn.Cursor = System.Windows.Input.Cursors.Hand;
+                btn.Background = System.Windows.Media.Brushes.Transparent;
             }
 
             // 2. OZŁACANIE I WYSZARZANIE POBOCZNEJ ŚCIEŻKI
             foreach (var btn in secondaryButtons)
             {
+                btn.Template = pathTemplate;
                 int styleId = Convert.ToInt32(btn.Tag);
                 bool isSelected = styleId == currentSecondaryStyleId;
                 bool isConflict = styleId == currentPrimaryStyleId;
 
-                // Podświetlanie wybranej
                 btn.BorderBrush = isSelected ? System.Windows.Media.Brushes.Gold : System.Windows.Media.Brushes.Transparent;
                 btn.BorderThickness = new Thickness(isSelected ? 2 : 0);
+                btn.Cursor = System.Windows.Input.Cursors.Hand;
 
-                // Blokowanie tej, która jest już główną
                 if (isConflict)
                 {
                     btn.IsEnabled = false;
-                    btn.Opacity = 0.3;
+                    btn.Opacity = 0.2; // Mocniej przyciemnione
                 }
                 else
                 {
                     btn.IsEnabled = true;
-                    btn.Opacity = 1.0;
+                    btn.Opacity = isSelected ? 1.0 : 0.6; // Niewybrane są lekko przezroczyste
                 }
             }
         }
+
+        // Pomocnicza funkcja tworząca mroczny szablon przycisku w locie
+        private ControlTemplate CreatePathButtonTemplate()
+        {
+            FrameworkElementFactory border = new FrameworkElementFactory(typeof(Border));
+            border.Name = "border";
+            border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
+            border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
+            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
+            border.SetValue(Border.PaddingProperty, new Thickness(2));
+
+            FrameworkElementFactory content = new FrameworkElementFactory(typeof(ContentPresenter));
+            content.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            content.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            border.AppendChild(content);
+
+            return new ControlTemplate(typeof(Button)) { VisualTree = border };
+        }
+
         private async void AutoRunesToggleButton_Click(object sender, RoutedEventArgs e)
         {
             var btn = sender as ToggleButton;
