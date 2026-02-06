@@ -298,6 +298,8 @@
                             <!-- HOVER: Rozjaśnienie przy najechaniu -->
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="BtnBorder" Property="Opacity" Value="0.8"/>
+                                <Setter Property="BorderBrush" Value="Gold"/>
+                                <Setter Property="BorderThickness" Value="1"/>
                                 <Setter Property="Cursor" Value="Hand"/>
                             </Trigger>
                             <!-- CLICK: Wciśnięcie -->
@@ -314,7 +316,7 @@
         <Style x:Key="AddPickBtn" TargetType="Button" BasedOn="{StaticResource BaseAddBtn}">
             <Setter Property="Background" Value="#1A331A"/>
             <Setter Property="Foreground" Value="LightGreen"/>
-            <Setter Property="BorderBrush" Value="Green"/>
+            <Setter Property="BorderBrush" Value="#1A331A"/>
         </Style>
 
         <!-- Styl BAN (Czerwony) -->
