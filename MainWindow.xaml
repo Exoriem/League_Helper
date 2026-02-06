@@ -3,6 +3,41 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="MyLolApp" Height="700" Width="900" Background="#1E1E1E">
     <Window.Resources>
+        <Style x:Key="SaveRunesBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#1A331A"/>
+            <!-- Bardzo ciemna zieleń -->
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="#2D5A2D"/>
+            <!-- Neonowa ramka -->
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder" 
+                        Background="{TemplateBinding Background}" 
+                        BorderBrush="{TemplateBinding BorderBrush}" 
+                        BorderThickness="{TemplateBinding BorderThickness}" 
+                        CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- Efekt najechania: Rozbłysk -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="Gold"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                            </Trigger>
+                            <!-- Efekt wciśnięcia -->
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#2D5A2D"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style TargetType="GridViewColumnHeader">
             <Setter Property="Background" Value="#1E1E1E"/>
             <Setter Property="Foreground" Value="Gold"/>
@@ -133,8 +168,8 @@
         </Style>
         <Style x:Key="ModernToggle" TargetType="ToggleButton">
             <!-- Domyślny wygląd (WYŁĄCZONY) -->
-            <Setter Property="Background" Value="#2D2D2D"/>
-            <Setter Property="Foreground" Value="Gray"/>
+            <Setter Property="Background" Value="#1E1E1E"/>
+            <Setter Property="Foreground" Value="White"/>
             <Setter Property="BorderBrush" Value="#444"/>
             <Setter Property="BorderThickness" Value="2"/>
             <Setter Property="Padding" Value="10,5"/>
@@ -412,11 +447,11 @@
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock x:Name="Output" Text="Status: Gotowy" FontSize="16" FontWeight="Bold"/>
                         <StackPanel Orientation="Horizontal" Margin="0,10">
-                            <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Style="{StaticResource ModernToggle}" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0" IsChecked="False"/>
-                            <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Style="{StaticResource ModernToggle}" Click="AutoPickToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
-                            <ToggleButton x:Name="AutoRunesToggleButton" Content="AUTO RUNES" Style="{StaticResource ModernToggle}" Click="AutoRunesToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,10,0"/>
+                            <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Style="{StaticResource ModernToggle}" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0" IsChecked="False"/>
+                            <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Style="{StaticResource ModernToggle}" Click="AutoPickToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
+                            <ToggleButton x:Name="AutoRunesToggleButton" Content="AUTO RUNES" Style="{StaticResource ModernToggle}" Click="AutoRunesToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
                             <StackPanel Orientation="Vertical" Margin="10,0,0,0">
-                                <ToggleButton x:Name="AutoSkinToggleButton" Content="AUTO SKIN" Style="{StaticResource ModernToggle}" Click="AutoSkinToggleButton_Click" Width="150" Height="40" Background="#2D2D2D" Foreground="White" Margin="0,0,0,0"/>
+                                <ToggleButton x:Name="AutoSkinToggleButton" Content="AUTO SKIN" Style="{StaticResource ModernToggle}" Click="AutoSkinToggleButton_Click" Width="150" Height="40" Margin="0,0,0,0"/>
 
                             <!-- Stylizowany ComboBox pod przyciskiem -->
                                 <ComboBox x:Name="AutoSkinModeCombo" 
@@ -446,7 +481,7 @@
                                     <!-- NOWA WYSZUKIWARKA (Widoczna) -->
                                     <TextBox x:Name="ChampSearchBox" 
                  Height="30" 
-                 Background="#2D2D2D" 
+                 Background="#1E1E1E" 
                  Foreground="White" 
                  VerticalContentAlignment="Center" 
                  Padding="30,0,10,0"
@@ -743,7 +778,7 @@
                         <Grid>
                             <TextBox x:Name="SkinSearchBox" 
                          Height="35" 
-                         Background="#2D2D2D" 
+                         Background="#1E1E1E" 
                          Foreground="White" 
                          VerticalContentAlignment="Center" 
                          Padding="30,0,10,0"
@@ -885,7 +920,7 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- LEWY PANEL -->
-                    <Border Grid.Column="0" BorderBrush="Gray" BorderThickness="0,0,1,0" Margin="0,0,10,0">
+                    <Border Grid.Column="0" BorderBrush="Gray" BorderThickness="0,0,1,0" Margin="0,0,10,0" Padding="0, 0, 10, 0">
                         <StackPanel>
                             <StackPanel Margin="0,0,0,10">
                                 <TextBlock Text="SELECT CHAMPION" TextAlignment = "Center" Foreground="Gray" FontSize="10" FontWeight="Bold" Margin="5,0,0,2"/>
@@ -893,7 +928,7 @@
                                     <!-- WYSZUKIWARKA -->
                                     <TextBox x:Name="RuneSearchBox" 
                  Height="30" 
-                 Background="#2D2D2D" 
+                 Background="#1E1E1E" 
                  Foreground="White" 
                  VerticalContentAlignment="Center" 
                  Padding="30,0,10,0"
@@ -902,7 +937,7 @@
                                     <TextBlock Text="🔍" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="10,0,0,0" Foreground="Gray" IsHitTestVisible="False"/>
 
                                     <!-- UKRYTY COMBOBOX (ten, który już masz w kodzie) -->
-                                    <ComboBox x:Name="RuneChampCombo" Visibility="Collapsed" DisplayMemberPath="name" SelectedValuePath="id" SelectionChanged="RuneChampCombo_SelectionChanged"/>
+                                    <ComboBox x:Name="RuneChampCombo" Visibility="Collapsed" DisplayMemberPath="name" SelectedValuePath="id" />
 
                                     <!-- DYMEK Z PODPOWIEDZIAMI -->
                                     <Popup x:Name="RuneChampPopup" StaysOpen="False" PlacementTarget="{Binding ElementName=RuneSearchBox}" Placement="Bottom" AllowsTransparency="True">
@@ -943,8 +978,7 @@
                                     </Button>
                                 </StackPanel>
                             </StackPanel>
-
-                            <Button Content="SAVE RUNES" Click="SaveRunePreset_Click" Height="40" Background="DarkGreen" Foreground="White" FontWeight="Bold"/>
+                            <Button Content="SAVE RUNES" Style="{StaticResource SaveRunesBtnStyle}" Click="SaveRunePreset_Click"/>
                             <TextBlock x:Name="RuneStatusText" Text="Select champion to edit" Margin="0,10" Foreground="Gray" TextAlignment="Center" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
@@ -952,76 +986,95 @@
 
                     <!-- PRAWY PANEL: DRZEWKO -->
                     <ScrollViewer Grid.Column="1">
-                        <StackPanel x:Name="RuneEditorUI" Margin="10,0,0,0">
+                        <Grid x:Name="RuneEditorUI" Margin="10,5,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.2*"/>
+                                <!-- Lewo -->
+                                <ColumnDefinition Width="1*"/>
+                                <!-- Prawo -->
+                            </Grid.ColumnDefinitions>
 
-                            <!-- 1. ŚCIEŻKA GŁÓWNA -->
-                            <TextBlock Text="PRIMARY PATH" FontWeight="Bold" Foreground="Gold" Margin="0,0,0,5"/>
-                            <UniformGrid x:Name="PrimaryPathSelector" Columns="5" Height="60">
-                                <Button Click="Path_Click" Tag="8000" Background="Transparent" BorderThickness="0">
-                                    <Image x:Name="Img8000" Width="40"/>
-                                </Button>
-                                <Button Click="Path_Click" Tag="8100" Background="Transparent" BorderThickness="0">
-                                    <Image x:Name="Img8100" Width="40"/>
-                                </Button>
-                                <Button Click="Path_Click" Tag="8200" Background="Transparent" BorderThickness="0">
-                                    <Image x:Name="Img8200" Width="40"/>
-                                </Button>
-                                <Button Click="Path_Click" Tag="8400" Background="Transparent" BorderThickness="0">
-                                    <Image x:Name="Img8400" Width="40"/>
-                                </Button>
-                                <Button Click="Path_Click" Tag="8300" Background="Transparent" BorderThickness="0">
-                                    <Image x:Name="Img8300" Width="40"/>
-                                </Button>
-                            </UniformGrid>
+                            <!-- LEWA KOLUMNA: PRIMARY PATH (Poprawione wyrównanie do góry) -->
+                            <Border Grid.Column="0" 
+            VerticalAlignment="Top" 
+            Background="#1E1E1E" BorderBrush="#333" BorderThickness="1" CornerRadius="8" Margin="0,0,5,0" Padding="10">
+                                <StackPanel>
+                                    <TextBlock Text="PRIMARY PATH" FontWeight="Bold" Foreground="Gold" HorizontalAlignment="Center" Margin="0,0,0,10"/>
 
+                                    <UniformGrid x:Name="PrimaryPathSelector" Columns="5" Height="50" Margin="0,0,0,10">
+                                        <Button Click="Path_Click" Tag="8000" Background="Transparent" BorderThickness="0">
+                                            <Image x:Name="Img8000" Width="35"/>
+                                        </Button>
+                                        <Button Click="Path_Click" Tag="8100" Background="Transparent" BorderThickness="0">
+                                            <Image x:Name="Img8100" Width="35"/>
+                                        </Button>
+                                        <Button Click="Path_Click" Tag="8200" Background="Transparent" BorderThickness="0">
+                                            <Image x:Name="Img8200" Width="35"/>
+                                        </Button>
+                                        <Button Click="Path_Click" Tag="8400" Background="Transparent" BorderThickness="0">
+                                            <Image x:Name="Img8400" Width="35"/>
+                                        </Button>
+                                        <Button Click="Path_Click" Tag="8300" Background="Transparent" BorderThickness="0">
+                                            <Image x:Name="Img8300" Width="35"/>
+                                        </Button>
+                                    </UniformGrid>
 
-                            <!-- RZĘDY RUN GŁÓWNYCH -->
-                            <StackPanel x:Name="PrimaryTreePanel" Margin="0,10,0,0" Visibility="Collapsed">
-                                <UniformGrid x:Name="Row0" Columns="4" Margin="0,5"/>
-                                <UniformGrid x:Name="Row1" Columns="3" Margin="0,5"/>
-                                <UniformGrid x:Name="Row2" Columns="3" Margin="0,5"/>
-                                <UniformGrid x:Name="Row3" Columns="3" Margin="0,5"/>
+                                    <StackPanel x:Name="PrimaryTreePanel" Visibility="Visible">
+                                        <UniformGrid x:Name="Row0" Columns="4" Margin="0,5"/>
+                                        <Separator Background="#333" Margin="5"/>
+                                        <UniformGrid x:Name="Row1" Columns="3" Margin="0,5"/>
+                                        <UniformGrid x:Name="Row2" Columns="3" Margin="0,5"/>
+                                        <UniformGrid x:Name="Row3" Columns="3" Margin="0,5"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- PRAWA KOLUMNA -->
+                            <StackPanel Grid.Column="1" Margin="5,0,0,0" VerticalAlignment="Top">
+
+                                <Border Background="#1E1E1E" BorderBrush="#333" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="SECOND PATH" FontWeight="Bold" Foreground="Silver" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                                        <UniformGrid x:Name="SecondaryPathSelector" Columns="5" Height="40" Margin="0,0,0,5">
+                                            <!-- Ikony ścieżek pobocznych -->
+                                            <Button Click="Path_Click" Tag="8000" Background="Transparent" BorderThickness="0">
+                                                <Image Width="25" Source="https://raw.communitydragon.org"/>
+                                            </Button>
+                                            <Button Click="Path_Click" Tag="8100" Background="Transparent" BorderThickness="0">
+                                                <Image Width="25" Source="https://raw.communitydragon.org"/>
+                                            </Button>
+                                            <Button Click="Path_Click" Tag="8200" Background="Transparent" BorderThickness="0">
+                                                <Image Width="25" Source="https://raw.communitydragon.org"/>
+                                            </Button>
+                                            <Button Click="Path_Click" Tag="8400" Background="Transparent" BorderThickness="0">
+                                                <Image Width="25" Source="https://raw.communitydragon.org"/>
+                                            </Button>
+                                            <Button Click="Path_Click" Tag="8300" Background="Transparent" BorderThickness="0">
+                                                <Image Width="25" Source="https://raw.communitydragon.org"/>
+                                            </Button>
+                                        </UniformGrid>
+
+                                        <StackPanel x:Name="SecondaryTreePanel" Visibility="Visible">
+                                            <UniformGrid x:Name="SecRow1" Columns="3" Margin="0,3"/>
+                                            <UniformGrid x:Name="SecRow2" Columns="3" Margin="0,3"/>
+                                            <UniformGrid x:Name="SecRow3" Columns="3" Margin="0,3"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- SEKCJA STATYSTYK (SHARDS - Poprawione wysokości) -->
+                                <Border Background="#1E1E1E" BorderBrush="#333" BorderThickness="1" CornerRadius="8" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="STATS" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" Margin="0,0,0,5"/>
+                                        <!-- Usunięto sztywne Height, dodano MinHeight i Marginesy -->
+                                        <UniformGrid x:Name="ShardRow1" Columns="3" Margin="0,5" MinHeight="35"/>
+                                        <UniformGrid x:Name="ShardRow2" Columns="3" Margin="0,5" MinHeight="35"/>
+                                        <UniformGrid x:Name="ShardRow3" Columns="3" Margin="0,5" MinHeight="35"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
+                        </Grid>
 
-                            <Separator Margin="0,15" Background="#444"/>
-
-                            <!-- 2. ŚCIEŻKA POBOCZNA -->
-                            <TextBlock Text="SECOND PATH" FontWeight="Bold" Foreground="Silver" Margin="0,0,0,5"/>
-                            <UniformGrid x:Name="SecondaryPathSelector" Columns="5" Height="50">
-                                <!-- Wklej to do SecondaryPathSelector w XAML -->
-                                <Button Click="Path_Click" Tag="8000" Background="Transparent" BorderThickness="0">
-                                    <Image Source="https://raw.communitydragon.org" Width="30"/>
-                                </Button>
-                                <Button Click="Path_Click" Tag="8100" Background="Transparent" BorderThickness="0">
-                                    <Image Source="https://raw.communitydragon.org" Width="30"/>
-                                </Button>
-                                <Button Click="Path_Click" Tag="8200" Background="Transparent" BorderThickness="0">
-                                    <Image Source="https://raw.communitydragon.org" Width="30"/>
-                                </Button>
-                                <Button Click="Path_Click" Tag="8400" Background="Transparent" BorderThickness="0">
-                                    <Image Source="https://raw.communitydragon.org" Width="30"/>
-                                </Button>
-                                <Button Click="Path_Click" Tag="8300" Background="Transparent" BorderThickness="0">
-                                    <Image Source="https://raw.communitydragon.org" Width="30"/>
-                                </Button>
-
-                            </UniformGrid>
-
-                            <StackPanel x:Name="SecondaryTreePanel" Margin="0,10,0,0" Visibility="Collapsed">
-                                <UniformGrid x:Name="SecRow1" Columns="3" Margin="0,5"/>
-                                <UniformGrid x:Name="SecRow2" Columns="3" Margin="0,5"/>
-                                <UniformGrid x:Name="SecRow3" Columns="3" Margin="0,5"/>
-                            </StackPanel>
-
-                            <Separator Margin="0,15" Background="#444"/>
-
-                            <!-- 3. STATYSTYKI -->
-                            <TextBlock Text="STATS" FontWeight="Bold" Foreground="White" Margin="0,0,0,5"/>
-                            <UniformGrid x:Name="ShardRow1" Columns="3" Margin="0,2"/>
-                            <UniformGrid x:Name="ShardRow2" Columns="3" Margin="0,2"/>
-                            <UniformGrid x:Name="ShardRow3" Columns="3" Margin="0,2"/>
-
-                        </StackPanel>
                     </ScrollViewer>
                     
                 </Grid>
