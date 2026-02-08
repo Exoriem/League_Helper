@@ -1,4 +1,5 @@
 ﻿<Window x:Class="LolWpfApp.MainWindow"
+        xmlns:tb="clr-namespace:H.NotifyIcon;assembly=H.NotifyIcon.Wpf"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="MyLolApp" Height="700" Width="900" Background="#1E1E1E">
@@ -492,6 +493,19 @@
     </Window.Resources>
 
     <Grid>
+        <tb:TaskbarIcon
+    IconSource="Resources/lolicon.ico"
+    ToolTipText="League Helper"
+    TrayMouseDoubleClick="MenuOpen_Click">
+
+            <tb:TaskbarIcon.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Otwórz" Click="MenuOpen_Click" />
+                    <Separator />
+                    <MenuItem Header="Zamknij" Click="MenuExit_Click" />
+                </ContextMenu>
+            </tb:TaskbarIcon.ContextMenu>
+        </tb:TaskbarIcon>
         <TabControl Background="#2D2D2D" BorderThickness="0">
             <!-- ZAKŁADKA 1: AUTO DRAFT -->
             <TabItem Header="AUTO DRAFT">
@@ -1151,7 +1165,18 @@
                 </Grid>
                 </Grid>
             </TabItem>
-
+            <TabItem Header="ABOUT">
+                <Grid>
+                    <!-- Tu też wrzuć nasz Splash Art w tle! -->
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="LEAGUE HELPER" Foreground="Gold" FontSize="25" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="v1.0.0" Foreground="Gray" HorizontalAlignment="Center" Margin="0,5"/>
+                        <Separator Background="#333" Width="200" Margin="0,5"/>
+                        <TextBlock Text="Developed by Exoriem" Foreground="White" HorizontalAlignment="Center"/>
+                        <TextBlock Text="This app provides Auto Accept, Auto Ban, Auto Pick, Auto Runes from presets, Skin Changer" Foreground="Gray" Margin="0,10" TextAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
         </TabControl>
         <Popup x:Name="SpellPopup" 
        StaysOpen="False" 

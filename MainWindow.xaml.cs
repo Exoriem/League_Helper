@@ -698,7 +698,27 @@ namespace LolWpfApp
 
 
 
+        private void MenuOpen_Click(object sender, RoutedEventArgs e)
+        {
+            // Przywraca okno i ustawia je na wierzchu
+            this.Show();
+            this.WindowState = WindowState.Normal;
+            this.Activate();
+        }
 
+        private void MenuExit_Click(object sender, RoutedEventArgs e)
+        {
+            // Całkowite zamknięcie aplikacji
+            Application.Current.Shutdown();
+        }
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            // Zamiast zamykać okno, tylko je ukrywamy
+            e.Cancel = true;
+            this.Hide();
+
+            base.OnClosing(e);
+        }
         // WYŚWIETLANIE PORTRETU
         private List<ChampionInfo> sortedAll; // Pole klasy na górze
 
