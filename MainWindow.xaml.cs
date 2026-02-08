@@ -149,6 +149,46 @@ namespace LolWpfApp
             SpellPopup.PlacementTarget = btn;
             SpellPopup.IsOpen = true;
         }
+        private void RefreshAllPickListsColors()
+        {
+            // Lista wszystkich Twoich ListBoxów z pickami
+            ListBox[] allRoleLists = { TOP_Picks, JNG_Picks, MID_Picks, BOT_Picks, SUP_Picks };
+
+            foreach (var listBox in allRoleLists)
+            {
+                if (listBox == null) continue;
+
+                foreach (var item in listBox.Items)
+                {
+                    // Pobieramy kontener wizualny (pasek na liście)
+                    var lbi = (ListBoxItem)listBox.ItemContainerGenerator.ContainerFromItem(item);
+                    if (lbi == null) continue;
+
+                    // Pobieramy ID championa. Zakładam, że w Items masz obiekty ChampionInfo
+                    // Jeśli masz tam coś innego, dostosuj rzutowanie.
+                    dynamic champ = item;
+                    int champId = champ.id;
+
+                    // Sprawdzamy czy są zapisane runy w Twojej głównej liście savedPresets
+                    bool hasRunes = savedPresets.Any(p => p.ChampionId == champId);
+
+                    if (!hasRunes)
+                    {
+                        // BRAK RUN: Czerwone mroczne tło + pasek z boku
+                        lbi.Background = new SolidColorBrush(Color.FromArgb(60, 255, 0, 0)); // #3CFF0000
+                        lbi.BorderBrush = Brushes.Red;
+                        lbi.BorderThickness = new Thickness(0, 0, 3, 0); // Pasek po prawej
+                    }
+                    else
+                    {
+                        // SĄ RUNY: Czyścimy tło
+                        lbi.Background = Brushes.Transparent;
+                        lbi.BorderBrush = Brushes.Transparent;
+                        lbi.BorderThickness = new Thickness(0);
+                    }
+                }
+            }
+        }
 
         private async void SetSpell(int spellId)
         {
@@ -224,7 +264,7 @@ namespace LolWpfApp
             int totalRp = filteredList.Sum(x => x.RpPrice);
             SkinsSummaryText.Text = $"Łączna wartość (widoczne): {totalRp} RP | Znaleziono: {count}";
         }
-
+        
         private List<LcuSpellData> allSpells;
         public MainWindow()
         {
@@ -394,6 +434,7 @@ namespace LolWpfApp
             }
             LoadPathIcons();
             LoadShardsUI();
+            Dispatcher.BeginInvoke(new Action(() => RefreshAllPickListsColors()), System.Windows.Threading.DispatcherPriority.Background);
 
             // koniec MainWindow_Loaded
         }
@@ -458,6 +499,8 @@ namespace LolWpfApp
                 target.Items.Add(champ);
                 SaveDraftSettings();
             }
+            Dispatcher.BeginInvoke(new Action(() => RefreshAllPickListsColors()), System.Windows.Threading.DispatcherPriority.Background);
+
         }
 
         private void AddBanRole_Click(object sender, RoutedEventArgs e)
@@ -658,6 +701,7 @@ namespace LolWpfApp
 
         // WYŚWIETLANIE PORTRETU
         private List<ChampionInfo> sortedAll; // Pole klasy na górze
+
 
         // --- RUNE EDITOR LOGIC ---
         private async void Path_Click(object sender, RoutedEventArgs e)
@@ -892,6 +936,8 @@ namespace LolWpfApp
                 RuneStatusText.Text = "Zestaw zapisany pomyślnie!";
                 RuneStatusText.Foreground = System.Windows.Media.Brushes.LightGreen;
             }
+            Dispatcher.BeginInvoke(new Action(() => RefreshAllPickListsColors()), System.Windows.Threading.DispatcherPriority.Background);
+
         }
 
 
