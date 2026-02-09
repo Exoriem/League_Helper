@@ -1,19 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 
 namespace LolWpfApp
 {
@@ -126,7 +121,13 @@ namespace LolWpfApp
 
             foreach (int sId in spellIds)
             {
-                var spellBtn = new Button { Width = 45, Height = 45, Margin = new Thickness(2), Tag = sId, Style = (Style)FindResource("SpellSelectButtonStyle")
+                var spellBtn = new Button
+                {
+                    Width = 45,
+                    Height = 45,
+                    Margin = new Thickness(2),
+                    Tag = sId,
+                    Style = (Style)FindResource("SpellSelectButtonStyle")
                 };
                 // SZUKAMY ŚCIEŻKI PO ID
                 var spellInfo = allSpells?.FirstOrDefault(x => x.id == sId);
@@ -136,7 +137,8 @@ namespace LolWpfApp
                     spellBtn.Content = new Image { Source = await GetLcuImage(spellInfo.iconPath) };
                 }
 
-                spellBtn.Click += (s, ev) => {
+                spellBtn.Click += (s, ev) =>
+                {
                     int selectedId = (int)((Button)s).Tag;
                     SetSpell(selectedId);
                     SpellPopup.IsOpen = false;
@@ -266,7 +268,7 @@ namespace LolWpfApp
             int totalRp = filteredList.Sum(x => x.RpPrice);
             SkinsSummaryText.Text = $"Łączna wartość (widoczne): {totalRp} RP | Znaleziono: {count}";
         }
-        
+
         private List<LcuSpellData> allSpells;
         public MainWindow()
         {
@@ -393,7 +395,7 @@ namespace LolWpfApp
                         // 1. Najpierw pobieramy dane o aktualnym graczu, aby mieć summonerId
                         var summonerRes = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-summoner/v1/current-summoner");
                         using var summonerJson = JsonDocument.Parse(summonerRes);
-                         summonerId = summonerJson.RootElement.GetProperty("summonerId").GetInt64();
+                        summonerId = summonerJson.RootElement.GetProperty("summonerId").GetInt64();
 
                         // 2. Pobieramy pełną listę championów z inwentarza (wszystkie postacie w grze)
                         var allChampsRes = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-champions/v1/inventories/{summonerId}/champions-minimal");
@@ -499,7 +501,8 @@ namespace LolWpfApp
             if (champ == null) return;
 
             ListBox target = (ListBox)this.FindName(role + "_Picks");
-            if (!target.Items.Cast<ChampionInfo>().Any(x => x.id == champ.id)) {
+            if (!target.Items.Cast<ChampionInfo>().Any(x => x.id == champ.id))
+            {
                 target.Items.Add(champ);
                 SaveDraftSettings();
             }
@@ -582,7 +585,7 @@ namespace LolWpfApp
                         }
                         catch { /* Klient gry może być zajęty */ }
                     }
-                    await Task.Delay(2000); 
+                    await Task.Delay(2000);
                 }
             });
         }
@@ -625,7 +628,8 @@ namespace LolWpfApp
                                 _ => "MID" // Fallback na MID
                             };
 
-                            Dispatcher.Invoke(() => {
+                            Dispatcher.Invoke(() =>
+                            {
                                 stillEnabled = AutoPickToggleButton.IsChecked ?? false;
 
                                 // Pobieramy ID z list dynamicznie na podstawie roli
@@ -794,7 +798,13 @@ namespace LolWpfApp
 
                         if (allPerks.TryGetValue(pId, out var perkData))
                         {
-                            var rBtn = new Button { Tag = pId, Width = size, Height = size, Margin = new Thickness(2), Background = System.Windows.Media.Brushes.Transparent,
+                            var rBtn = new Button
+                            {
+                                Tag = pId,
+                                Width = size,
+                                Height = size,
+                                Margin = new Thickness(2),
+                                Background = System.Windows.Media.Brushes.Transparent,
                                 Cursor = Cursors.Hand
                             };
                             string iconPath = perkData.GetProperty("iconPath").GetString();
@@ -819,7 +829,8 @@ namespace LolWpfApp
                             var img = new Image { Source = await GetLcuImage(iconPath) };
                             rBtn.Content = img;
 
-                            rBtn.Click += (s, ev) => {
+                            rBtn.Click += (s, ev) =>
+                            {
                                 int selId = (int)((Button)s).Tag;
                                 int row = GetRuneRow(selId); // Używamy Twojej funkcji do pobrania rzędu ze słownika
 
@@ -1028,7 +1039,8 @@ namespace LolWpfApp
                 }
 
                 // --- 4. STATUS ---
-                Dispatcher.Invoke(() => {
+                Dispatcher.Invoke(() =>
+                {
                     if (success)
                         Output.Text = $"Ustawiono: {championName} (Runy + Spelle)";
                     else
@@ -1191,7 +1203,13 @@ namespace LolWpfApp
 
                         if (allPerks.TryGetValue(pId, out var perkData))
                         {
-                            var rBtn = new Button { Tag = pId, Width = 45, Height = 45, Margin = new Thickness(2), Background = System.Windows.Media.Brushes.Transparent,
+                            var rBtn = new Button
+                            {
+                                Tag = pId,
+                                Width = 45,
+                                Height = 45,
+                                Margin = new Thickness(2),
+                                Background = System.Windows.Media.Brushes.Transparent,
                                 Cursor = Cursors.Hand
                             };
                             ControlTemplate template = new ControlTemplate(typeof(Button));
@@ -1214,7 +1232,8 @@ namespace LolWpfApp
                             rBtn.Content = new Image { Source = await GetLcuImage(iconPath) };
 
                             // Logika kliknięcia zostaje taka sama
-                            rBtn.Click += (s, ev) => {
+                            rBtn.Click += (s, ev) =>
+                            {
                                 int selId = (int)((Button)s).Tag;
                                 int row = GetRuneRow(selId);
                                 if (isPrimary) currentSelectedPerks[row] = selId;
@@ -1285,7 +1304,14 @@ namespace LolWpfApp
                 rows[i].Children.Clear();
                 foreach (int sId in shards[i])
                 {
-                    var btn = new Button { Tag = sId, Width = 35, Height = 35, Margin = new Thickness(2), Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0),
+                    var btn = new Button
+                    {
+                        Tag = sId,
+                        Width = 35,
+                        Height = 35,
+                        Margin = new Thickness(2),
+                        Background = System.Windows.Media.Brushes.Transparent,
+                        BorderThickness = new Thickness(0),
                         Cursor = Cursors.Hand
                     };
 
@@ -1329,7 +1355,8 @@ namespace LolWpfApp
                     }
 
                     int rowIndex = i;
-                    btn.Click += (s, e) => {
+                    btn.Click += (s, e) =>
+                    {
                         // Zapisujemy ID do odpowiedniego slotu (6, 7 lub 8)
                         currentSelectedPerks[6 + rowIndex] = sId;
                         RefreshRuneUI();
@@ -1364,10 +1391,7 @@ namespace LolWpfApp
                         string lcuPath = $"/lol-game-data/assets/v1/perk-images/styles/{paths[id]}.png";
 
                         var img = btn.Content as Image;
-                        if (img != null)
-                        {
-                            img.Source = await GetLcuImage(lcuPath);
-                        }
+                        img?.Source = await GetLcuImage(lcuPath);
                     }
                 }
             }
@@ -1523,29 +1547,34 @@ namespace LolWpfApp
                     selectedSkin = ownedSkins[new Random().Next(ownedSkins.Count)];
                 }
                 else if (mode == "Drip")
-{
-    selectedSkin = ownedSkins.OrderByDescending(s => {
-        string r = "Common";
-        
-        // LCU bywa kapryśne - sprawdzamy strukturę rarity -> rarity
-        if (s.TryGetProperty("rarity", out var rarityObj)) {
-            if (rarityObj.ValueKind == JsonValueKind.Object && rarityObj.TryGetProperty("rarity", out var innerRarity)) {
-                r = innerRarity.GetString() ?? "Common";
-            } else {
-                r = rarityObj.GetString() ?? "Common";
-            }
-        }
+                {
+                    selectedSkin = ownedSkins.OrderByDescending(s =>
+                    {
+                        string r = "Common";
 
-        // Czyścimy prefiks 'k' (np. kLegendary -> Legendary)
-        if (r.StartsWith("k")) r = r.Substring(1);
-        if (r == "NoRarity" || string.IsNullOrEmpty(r)) r = "Common";
+                        // LCU bywa kapryśne - sprawdzamy strukturę rarity -> rarity
+                        if (s.TryGetProperty("rarity", out var rarityObj))
+                        {
+                            if (rarityObj.ValueKind == JsonValueKind.Object && rarityObj.TryGetProperty("rarity", out var innerRarity))
+                            {
+                                r = innerRarity.GetString() ?? "Common";
+                            }
+                            else
+                            {
+                                r = rarityObj.GetString() ?? "Common";
+                            }
+                        }
 
-        // Używamy Twojego słownika rarityRank
-        return rarityRank.GetValueOrDefault(r, 0);
-    })
-    .ThenByDescending(s => s.GetProperty("id").GetInt32()) // Drugi priorytet: nowszy id
-    .First();
-}
+                        // Czyścimy prefiks 'k' (np. kLegendary -> Legendary)
+                        if (r.StartsWith("k")) r = r.Substring(1);
+                        if (r == "NoRarity" || string.IsNullOrEmpty(r)) r = "Common";
+
+                        // Używamy Twojego słownika rarityRank
+                        return rarityRank.GetValueOrDefault(r, 0);
+                    })
+                    .ThenByDescending(s => s.GetProperty("id").GetInt32()) // Drugi priorytet: nowszy id
+                    .First();
+                }
 
                 else // Newest
                 {
