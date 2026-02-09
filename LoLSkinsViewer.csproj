@@ -12,6 +12,7 @@
     <None Remove="Resources\coffee.png" />
     <None Remove="Resources\github-white.png" />
     <None Remove="Resources\lolicon.ico" />
+    <None Remove="Resources\lolicon.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -25,6 +26,7 @@
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
     <Resource Include="Resources\lolicon.ico" />
+    <Resource Include="Resources\lolicon.png" />
   </ItemGroup>
 
 </Project>
