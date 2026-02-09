@@ -227,8 +227,8 @@
             <Setter Property="Background" Value="#2D2D2D"/>
             <Setter Property="Foreground" Value="#888"/>
             <Setter Property="BorderBrush" Value="#444"/>
-            <Setter Property="FontSize" Value="8"/>
-            <Setter Property="Height" Value="18"/>
+            <Setter Property="FontSize" Value="9"/>
+            <Setter Property="Height" Value="25"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Button}">
@@ -253,7 +253,7 @@
         <Style x:Key="controlsBtnStyle" TargetType="{x:Type Button}">
             <Setter Property="Background" Value="#3A3A3A"/>
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontSize" Value="9"/>
+            <Setter Property="FontSize" Value="11"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Button}">
@@ -744,7 +744,7 @@
                                     <!-- SEKCJA PICK -->
                                     <DockPanel Grid.Row="1" Margin="5,0">
                                         <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom" Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="TOP_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom" Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="TOP_Picks" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="TOP_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
 
@@ -753,7 +753,7 @@
                                     <!-- SEKCJA BAN -->
                                     <DockPanel Grid.Row="3" Margin="5,0,5,5">
                                         <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="TOP_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="TOP_Bans" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="TOP_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                 </Grid>
@@ -781,14 +781,14 @@
                                     <!-- SEKCJA PICK -->
                                     <DockPanel Grid.Row="1" Margin="5,0">
                                         <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="JNG_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="JNG_Picks" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="JNG_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                     <Separator Grid.Row="2" Background="#333" Margin="5,2"/>
                                     <!-- SEKCJA BAN -->
                                     <DockPanel Grid.Row="3" Margin="5,0,5,5">
                                         <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="JNG_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="JNG_Bans" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="JNG_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                 </Grid>
@@ -815,14 +815,14 @@
                                     <!-- SEKCJA PICK -->
                                     <DockPanel Grid.Row="1" Margin="5,0">
                                         <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="MID_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="MID_Picks" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="MID_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                     <Separator Grid.Row="2" Background="#333" Margin="5,2"/>
                                     <!-- SEKCJA BAN -->
                                     <DockPanel Grid.Row="3" Margin="5,0,5,5">
                                         <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="MID_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="MID_Bans" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="MID_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                 </Grid>
@@ -849,14 +849,14 @@
                                     <!-- SEKCJA PICK -->
                                     <DockPanel Grid.Row="1" Margin="5,0">
                                         <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="BOT_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="BOT_Picks" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="BOT_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                     <Separator Grid.Row="2" Background="#333" Margin="5,2"/>
                                     <!-- SEKCJA BAN -->
                                     <DockPanel Grid.Row="3" Margin="5,0,5,5">
                                         <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="BOT_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="BOT_Bans" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="BOT_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                 </Grid>
@@ -884,14 +884,14 @@
                                     <!-- SEKCJA PICK -->
                                     <DockPanel Grid.Row="1" Margin="5,0">
                                         <TextBlock DockPanel.Dock="Top" Text="PICK" FontSize="9" Foreground="LightGreen" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="SUP_Picks" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="SUP_Picks" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="SUP_Picks" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                     <Separator Grid.Row="2" Background="#333" Margin="5,2"/>
                                     <!-- SEKCJA BAN -->
                                     <DockPanel Grid.Row="3" Margin="5,0,5,5">
                                         <TextBlock DockPanel.Dock="Top" Text="BAN" FontSize="9" Foreground="IndianRed" HorizontalAlignment="Center"/>
-                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="SUP_Bans" Height="15" FontSize="8" Background="#332222" Foreground="White" BorderThickness="0"/>
+                                        <Button DockPanel.Dock="Bottom"  Content="REMOVE" Style="{StaticResource RemoveBtnStyle}" Click="RemoveFromRole_Click" Tag="SUP_Bans" Background="#332222" Foreground="White" BorderThickness="0"/>
                                         <ListBox x:Name="SUP_Bans" DisplayMemberPath="name" Background="Transparent" Foreground="White" BorderThickness="0"/>
                                     </DockPanel>
                                 </Grid>
@@ -1247,11 +1247,19 @@
                                     <DropShadowEffect BlurRadius="10" Color="Gold" ShadowDepth="0" Opacity="0.5"/>
                                 </TextBlock.Effect>
                             </TextBlock>
-                            <TextBlock Text="v1.0.0" Foreground="#a1a1a1" HorizontalAlignment="Center" Margin="0,5"/>
+                            <TextBlock Text="v1.0" Foreground="#a1a1a1" HorizontalAlignment="Center" Margin="0,5"/>
                             <Separator Background="#555" Width="200" Margin="0,5"/>
                             <TextBlock Text="Developed by Exoriem" Foreground="#919191" HorizontalAlignment="Center"/>
                             <Separator Background="#555" Width="200" Margin="0,5"/>
-                            <TextBlock Text="League Helper provides Auto Accept, Auto Ban, Auto Pick, Auto Runes from presets, Skin Changer" Foreground="#a1a1a1" Margin="0,5" TextAlignment="Center"/>
+                            <TextBlock Foreground="#a1a1a1" Margin="0,5" TextAlignment="Center">
+                            League Helper provides: <LineBreak />
+                                Auto Accept<LineBreak />
+                                Auto Ban<LineBreak />
+                                Auto Pick<LineBreak />
+                                Auto Runes and Summoner Spells from presets<LineBreak />
+                                Auto Skin Changer<LineBreak />
+                                Skins list and their estimated total value
+                            </TextBlock>
 
                             <!-- BUY ME A COFFEE -->
                             <Button Click="OpenCoffee_Click" Style="{StaticResource AboutBtnStyle}" Margin="10,10" Height="45" Width="200">
@@ -1296,7 +1304,7 @@
                 Panel.ZIndex="1">
 
                 <!-- UKRYJ DO TRAYA (Toolbara) -->
-                <Button Content="HIDE TO TOOLBAR" Click="HideToTray_Click" Style="{StaticResource controlsBtnStyle}" Width="105" Height="35"/>
+                <Button Content="HIDE TO TRAY" Click="HideToTray_Click" Style="{StaticResource controlsBtnStyle}" Width="105" Height="35"/>
 
                 <!-- ZAMKNIJ -->
                 <Button Content="✕" Click="Close_Click" Style="{StaticResource closecontrolsBtnStyle}" Width="35" Height="35" Background="#441111"/>
