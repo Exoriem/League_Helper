@@ -72,7 +72,6 @@
                         <ControlTemplate.Triggers>
                             <!-- Efekt najechania: Rozbłysk -->
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#666"/>
                                 <Setter TargetName="BtnBorder" Property="BorderBrush" Value="Gold"/>
                                 <Setter Property="Cursor" Value="Hand"/>
                             </Trigger>
@@ -232,15 +231,58 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="BtnBorder" Background="{TemplateBinding Background}" 
-                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="2">
+                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="2">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <!-- STAN: MYSZKA NAD PRZYCISKIEM -->
-                                    <Setter Property="BorderBrush" Value="Gold"/>
+                                <Setter Property="BorderBrush" Value="Gold"/>
                                 <Setter TargetName="BtnBorder" Property="Background" Value="#551111"/>
                                 <!-- Ciemna czerwień -->
+                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="controlsBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#2D2D2D"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder" Background="{TemplateBinding Background}" 
+                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="0" CornerRadius="0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#999"/>
+                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="closecontrolsBtnStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder" Background="{TemplateBinding Background}" 
+                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="0" CornerRadius="0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="Red"/>
                                 <Setter Property="Foreground" Value="White"/>
                                 <Setter Property="Cursor" Value="Hand"/>
                             </Trigger>
@@ -527,7 +569,7 @@
 
     </Window.Resources>
 
-    <Grid>
+    <Grid MouseLeftButtonDown="Header_MouseLeftButtonDown">
         <tb:TaskbarIcon
     IconSource="Resources/lolicon.ico"
     ToolTipText="League Helper"
@@ -541,12 +583,13 @@
                 </ContextMenu>
             </tb:TaskbarIcon.ContextMenu>
         </tb:TaskbarIcon>
+
         <TabControl Background="#2D2D2D" BorderThickness="0">
             <!-- ZAKŁADKA 1: AUTO DRAFT -->
             <TabItem Header="AUTO DRAFT">
                 <DockPanel Margin="10">
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                        <TextBlock x:Name="Output" Text="Status: Gotowy" FontSize="16" FontWeight="Bold"/>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10" HorizontalAlignment="Center">
+                        <TextBlock x:Name="Output" Text="Status: Gotowy" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal" Margin="0,10">
                             <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Style="{StaticResource ModernToggle}" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0" IsChecked="False"/>
                             <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Style="{StaticResource ModernToggle}" Click="AutoPickToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
@@ -621,7 +664,7 @@
 
                             <!-- Rząd DODAJ PICK (Zielony) -->
                             <StackPanel Orientation="Horizontal" Margin="0,2" HorizontalAlignment="Center">
-                                <TextBlock Text="DODAJ PICK:" Width="80" VerticalAlignment="Center" Foreground="LightGreen" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock Text="ADD PICK:" Width="80" VerticalAlignment="Center" Foreground="LightGreen" FontSize="10" FontWeight="Bold"/>
                                 <Button Content="TOP" Style="{StaticResource AddPickBtn}" Click="AddPickRole_Click" Tag="TOP" Width="65" Background="#1B5E20" Foreground="White" Margin="2,0"/>
                                 <Button Content="JUNGLE" Style="{StaticResource AddPickBtn}" Click="AddPickRole_Click" Tag="JNG" Width="65" Background="#1B5E20" Foreground="White" Margin="2,0"/>
                                 <Button Content="MID" Style="{StaticResource AddPickBtn}" Click="AddPickRole_Click" Tag="MID" Width="65" Background="#1B5E20" Foreground="White" Margin="2,0"/>
@@ -631,7 +674,7 @@
 
                             <!-- Rząd DODAJ BAN (Czerwony) -->
                             <StackPanel Orientation="Horizontal" Margin="0,2" HorizontalAlignment="Center">
-                                <TextBlock Text="DODAJ BAN:" Width="80" VerticalAlignment="Center" Foreground="IndianRed" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock Text="ADD BAN:" Width="80" VerticalAlignment="Center" Foreground="IndianRed" FontSize="10" FontWeight="Bold"/>
                                 <Button Content="TOP" Style="{StaticResource AddBanBtn}" Click="AddBanRole_Click" Tag="TOP" Width="65" Background="#B71C1C" Foreground="White" Margin="2,0"/>
                                 <Button Content="JUNGLE" Style="{StaticResource AddBanBtn}" Click="AddBanRole_Click" Tag="JNG" Width="65" Background="#B71C1C" Foreground="White" Margin="2,0"/>
                                 <Button Content="MID" Style="{StaticResource AddBanBtn}" Click="AddBanRole_Click" Tag="MID" Width="65" Background="#B71C1C" Foreground="White" Margin="2,0"/>
@@ -1200,5 +1243,22 @@
                 </UniformGrid>
             </Border>
         </Popup>
+        <Grid>
+            <!-- PRZYCISKI SYSTEMOWE (Wypchnięte do prawej, nad zakładkami) -->
+            <StackPanel Orientation="Horizontal" 
+                HorizontalAlignment="Right" 
+                VerticalAlignment="Top" 
+                Margin="0" 
+                Panel.ZIndex="1">
+
+                <!-- UKRYJ DO TRAYA (Toolbara) -->
+                <Button Content="HIDE TO TOOLBAR" Click="HideToTray_Click" Style="{StaticResource controlsBtnStyle}" Width="100" Height="35">
+                </Button>
+
+                <!-- ZAMKNIJ -->
+                <Button Content="✕" Click="Close_Click" Style="{StaticResource closecontrolsBtnStyle}" Width="35" Height="35" Background="#441111"/>
+            </StackPanel>
+
+        </Grid>
     </Grid>
 </Window>

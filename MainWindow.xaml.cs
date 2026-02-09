@@ -438,6 +438,11 @@ namespace LolWpfApp
 
             // koniec MainWindow_Loaded
         }
+        private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton == MouseButton.Left)
+                this.DragMove(); // Pozwala przeciągać okno myszką
+        }
 
         private void SkinsListColumnHeader_Click(object sender, RoutedEventArgs e)
         {
@@ -700,7 +705,15 @@ namespace LolWpfApp
             this.WindowState = WindowState.Normal;
             this.Activate();
         }
+        private void HideToTray_Click(object sender, RoutedEventArgs e)
+        {
+            this.Hide(); // Ukrywa okno, zostaje tylko ikonka w trayu (którą już skonfigurowaliśmy)
+        }
 
+        private void Close_Click(object sender, RoutedEventArgs e)
+        {
+            System.Windows.Application.Current.Shutdown();
+        }
         private void MenuExit_Click(object sender, RoutedEventArgs e)
         {
             // Całkowite zamknięcie aplikacji
