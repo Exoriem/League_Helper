@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -30,7 +31,6 @@ namespace LolWpfApp
         public int PrimaryStyleId { get; set; }
         public int SubStyleId { get; set; }
         public List<int> SelectedPerks { get; set; }
-        // DODAJEMY TO:
         public int SpellD { get; set; } = 4; // Domyślnie Flash (ID: 4)
         public int SpellF { get; set; } = 14; // Domyślnie Ignite (ID: 14)
     }
@@ -143,15 +143,20 @@ namespace LolWpfApp
                 };
                 SpellSelectorGrid.Children.Add(spellBtn);
             }
-
-
-            // Ustawiamy miejsce wyskoczenia dymka i otwieramy
             SpellPopup.PlacementTarget = btn;
             SpellPopup.IsOpen = true;
         }
+        private void OpenGithub_Click(object sender, RoutedEventArgs e)
+        {
+            Process.Start(new ProcessStartInfo("https://github.com/exoriem") { UseShellExecute = true });
+        }
+
+        private void OpenCoffee_Click(object sender, RoutedEventArgs e)
+        {
+            Process.Start(new ProcessStartInfo("https://buymeacoffee.com/exoriem") { UseShellExecute = true });
+        }
         private void RefreshAllPickListsColors()
         {
-            // Lista wszystkich Twoich ListBoxów z pickami
             ListBox[] allRoleLists = { TOP_Picks, JNG_Picks, MID_Picks, BOT_Picks, SUP_Picks };
 
             foreach (var listBox in allRoleLists)
@@ -164,8 +169,6 @@ namespace LolWpfApp
                     var lbi = (ListBoxItem)listBox.ItemContainerGenerator.ContainerFromItem(item);
                     if (lbi == null) continue;
 
-                    // Pobieramy ID championa. Zakładam, że w Items masz obiekty ChampionInfo
-                    // Jeśli masz tam coś innego, dostosuj rzutowanie.
                     dynamic champ = item;
                     int champId = champ.id;
 
@@ -174,7 +177,7 @@ namespace LolWpfApp
 
                     if (!hasRunes)
                     {
-                        // BRAK RUN: Czerwone mroczne tło + pasek z boku
+                        // BRAK RUN: Czerwone tło + pasek z boku
                         lbi.Background = new SolidColorBrush(Color.FromArgb(60, 255, 0, 0)); // #3CFF0000
                         lbi.BorderBrush = Brushes.Red;
                         lbi.BorderThickness = new Thickness(0, 0, 3, 0); // Pasek po prawej
@@ -214,7 +217,6 @@ namespace LolWpfApp
             await RefreshSpellIcons();
         }
 
-        // Osobna metoda do odświeżania ikon (używana też przy wczytywaniu)
         private async Task RefreshSpellIcons()
         {
             if (allSpells == null) return;
@@ -284,7 +286,6 @@ namespace LolWpfApp
                     var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
                     savedPresets = JsonSerializer.Deserialize<List<ChampionRunes>>(json1, options) ?? new List<ChampionRunes>();
 
-                    // Opcjonalnie: Załaduj wcześniej dodane championy do list priorytetów, jeśli masz taką logikę
                 }
                 // ===== LOCKFILE =====
                 var lockfile = @"C:\Riot Games\League of Legends\lockfile";
@@ -384,7 +385,6 @@ namespace LolWpfApp
                 int totalRp = skinList.Sum(x => x.RpPrice);
                 SkinsSummaryText.Text = $"Skins value: {totalRp} RP | Owned skins: {skinList.Count}";
 
-                // --- CZĘŚĆ 1: POBIERANIE NAZW (Z INTERNETU) ---
                 // --- POBIERANIE WSZYSTKICH CHAMPIONÓW Z KLIENTA (LCU) ---
                 if (lcuClient != null)
                 {
@@ -461,7 +461,6 @@ namespace LolWpfApp
                         break;
 
                     case "Rarity":
-                        // Sortowanie po Twojej mapie rarityRank (którą masz w kodzie)
                         list = raritySortAscending
                             ? list.OrderBy(x => rarityRank.GetValueOrDefault(x.Rarity, 0)).ToList()
                             : list.OrderByDescending(x => rarityRank.GetValueOrDefault(x.Rarity, 0)).ToList();
@@ -562,10 +561,6 @@ namespace LolWpfApp
                                 using var doc = JsonDocument.Parse(content);
                                 var root = doc.RootElement;
 
-                                // KLUCZOWA POPRAWKA:
-                                // 1. Sprawdzamy czy państwo (state) to "InProgress" - czyli okno akceptacji faktycznie jest na ekranie.
-                                // 2. Sprawdzamy czy nasza odpowiedź to nadal "None" - czyli jeszcze nie zaakceptowaliśmy.
-
                                 string state = root.GetProperty("state").GetString();
                                 string playerResponse = root.GetProperty("playerResponse").GetString();
 
@@ -582,7 +577,7 @@ namespace LolWpfApp
                         }
                         catch { /* Klient gry może być zajęty */ }
                     }
-                    await Task.Delay(1000); // Sprawdzaj co sekundę
+                    await Task.Delay(2000); 
                 }
             });
         }
@@ -1667,6 +1662,5 @@ namespace LolWpfApp
         }
 
 
-        // TU FUNKCJE
     }
 }

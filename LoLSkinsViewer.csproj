@@ -9,6 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Resources\coffee.png" />
+    <None Remove="Resources\github-white.png" />
     <None Remove="Resources\lolicon.ico" />
   </ItemGroup>
 
@@ -18,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Resources\coffee.png" />
+    <Resource Include="Resources\github-white.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
     <Resource Include="Resources\lolicon.ico" />
   </ItemGroup>
 
