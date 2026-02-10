@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Text;
@@ -156,7 +157,7 @@ namespace LolWpfApp
 
         private void OpenCoffee_Click(object sender, RoutedEventArgs e)
         {
-            Process.Start(new ProcessStartInfo("https://buymeacoffee.com/exoriem") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo("https://buycoffee.to/exoriem") { UseShellExecute = true });
         }
         private void RefreshAllPickListsColors()
         {
@@ -321,7 +322,7 @@ namespace LolWpfApp
                     var spellsJson = await lcuClient.GetStringAsync($"https://127.0.0.1:{port}/lol-game-data/assets/v1/summoner-spells.json");
                     allSpells = JsonSerializer.Deserialize<List<LcuSpellData>>(spellsJson);
                 }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Summonerspells error: " + ex.Message); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Summonerspells error"); }
                 // ===== CDRAGON CLIENT =====
                 var httpClient = new HttpClient();
                 var skinsData = await httpClient.GetStringAsync("https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/skins.json");
@@ -410,7 +411,7 @@ namespace LolWpfApp
                             string name = champ.GetProperty("name").GetString();
 
                             // ID 0 lub ujemne to zazwyczaj błędy/puste sloty
-                            if (id > 0)
+                            if (id > 0 && id < 1000)
                             {
                                 allChampsList.Add(new ChampionInfo { id = id, name = name });
                             }
@@ -426,14 +427,14 @@ namespace LolWpfApp
                     }
                     catch (Exception ex)
                     {
-                        Output.Text = "Błąd pobierania championów z LCU: " + ex.Message;
+                        Output.Text = "ERROR DOWNLOADING CHAMPIONS FROM LCU" ;
                     }
                 }
 
             }
             catch (Exception ex)
             {
-                Output.Text = "LOL CLIENT NOT FOUND. " + ex.ToString();
+                Output.Text = "LOL CLIENT NOT FOUND.";
             }
             LoadPathIcons();
             LoadShardsUI();
@@ -607,7 +608,7 @@ namespace LolWpfApp
                         }
                         catch { /* Klient gry może być zajęty */ }
                     }
-                    await Task.Delay(2000);
+                    await Task.Delay(500);
                 }
             });
         }
@@ -907,7 +908,7 @@ namespace LolWpfApp
                 }
                 RefreshRuneUI();
             }
-            catch (Exception ex) { MessageBox.Show("Błąd ładowania: " + ex.Message); }
+            catch (Exception ex) { MessageBox.Show("LOADING ERROR." ); }
 
         }
         private int GetRuneRow(int runeId)
@@ -1001,7 +1002,7 @@ namespace LolWpfApp
                 // Sprawdź czy jakikolwiek slot jest pusty (równy 0)
                 if (currentSelectedPerks.Any(perkId => perkId == 0) || currentPrimaryStyleId == 0 || currentSecondaryStyleId == 0)
                 {
-                    RuneStatusText.Text = "BŁĄD: Wybierz wszystkie 9 run przed zapisem!";
+                    RuneStatusText.Text = "ERROR: PICK ALL 9 RUNES!";
                     RuneStatusText.Foreground = System.Windows.Media.Brushes.Red;
                     return;
                 }
@@ -1099,14 +1100,14 @@ namespace LolWpfApp
                 Dispatcher.Invoke(() =>
                 {
                     if (success)
-                        Output.Text = $"Ustawiono: {championName} (Runy + Spelle)";
+                        Output.Text = $"SAVED RUNES AND SPELLS FOR: {championName}";
                     else
-                        Output.Text = "Błąd: Nie udało się zapisać strony run.";
+                        Output.Text = "ERROR UNABLE TO SAVE RUNES.";
                 });
             }
             catch (Exception ex)
             {
-                Dispatcher.Invoke(() => Output.Text = "Wyjątek ApplyRunes: " + ex.Message);
+                Dispatcher.Invoke(() => Output.Text = "ERROR ApplyRunes.");
             }
         }
 
@@ -1302,7 +1303,7 @@ namespace LolWpfApp
                     }
                 }
             }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Błąd LoadRuneTree: " + ex.Message); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("ERROR LoadRuneTree"); }
             finally
             {
                 _runeLock.Release();
@@ -1563,7 +1564,7 @@ namespace LolWpfApp
                                 {
                                     await ApplySavedRunes(currentChampId);
                                     lastLockedChampId = currentChampId; // Oznaczamy jako załatwione
-                                    Dispatcher.Invoke(() => Output.Text = $"Automatycznie ustawiono runy!");
+                                    Dispatcher.Invoke(() => Output.Text = $"APPLIED AUTO RUNES!");
                                 }
                             }
                             else
@@ -1574,7 +1575,7 @@ namespace LolWpfApp
                         }
                         catch { }
                     }
-                    await Task.Delay(3000); // Sprawdzaj co sekundę
+                    await Task.Delay(1500); // Sprawdzaj co sekundę
                 }
             });
         }

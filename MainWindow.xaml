@@ -679,7 +679,7 @@
                             </StackPanel>
                             <StackPanel Orientation="Vertical" Margin="10,5">
                                 <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Style="{StaticResource ModernToggle}" Click="AutoPickToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
-                                <CheckBox x:Name="StealthModePickBanCheck" Content="MINIMIZE AFTER PICK/BAN" 
+                                <CheckBox x:Name="StealthModePickBanCheck" Content="MINIMIZE DURING LOBBY" 
               Foreground="Gray" VerticalAlignment="Center" Margin="0,5,0,0" Style="{StaticResource ModernCheckBox}"/>
                             </StackPanel>
                             <ToggleButton x:Name="AutoRunesToggleButton" Content="AUTO RUNES" Style="{StaticResource ModernToggle}" Click="AutoRunesToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
