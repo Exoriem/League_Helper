@@ -584,7 +584,10 @@ namespace LolWpfApp
                                     {
                                         Dispatcher.Invoke(() => Output.Text = "Mecz zaakceptowany!");
 
-                                        if (StealthModeCheck.IsChecked == true)
+                                        bool isStealth = false;
+                                        Dispatcher.Invoke(() => isStealth = StealthModeCheck.IsChecked ?? false);
+
+                                        if (isStealth == true)
                                         {
                                             [System.Runtime.InteropServices.DllImport("user32.dll")]
                                             static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
@@ -594,17 +597,17 @@ namespace LolWpfApp
                                             var processes = System.Diagnostics.Process.GetProcessesByName("LeagueClientUx");
                                             foreach (var p in processes)
                                             {
+                                                // WYMUSZONE MINIMALIZOWANIE OKNA W WINDOWSIE
                                                 ShowWindow(p.MainWindowHandle, SW_MINIMIZE);
                                             }
                                         }
-
                                     }
                                 }
                             }
                         }
                         catch { /* Klient gry może być zajęty */ }
                     }
-                    await Task.Delay(1000);
+                    await Task.Delay(2000);
                 }
             });
         }
@@ -695,7 +698,10 @@ namespace LolWpfApp
                                                 var body = new { championId = finalId, completed = true };
                                                 await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}",
                                                     new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
-                                                if (StealthModePickBanCheck.IsChecked == true)
+                                                bool isStealth = false;
+                                                Dispatcher.Invoke(() => isStealth = StealthModePickBanCheck.IsChecked ?? false);
+
+                                                if (isStealth == true)
                                                 {
                                                     [System.Runtime.InteropServices.DllImport("user32.dll")]
                                                     static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
@@ -705,6 +711,7 @@ namespace LolWpfApp
                                                     var processes = System.Diagnostics.Process.GetProcessesByName("LeagueClientUx");
                                                     foreach (var p in processes)
                                                     {
+                                                        // WYMUSZONE MINIMALIZOWANIE OKNA W WINDOWSIE
                                                         ShowWindow(p.MainWindowHandle, SW_MINIMIZE);
                                                     }
                                                 }
@@ -718,7 +725,10 @@ namespace LolWpfApp
                                                 var body = new { championId = finalId, completed = isInProgress };
                                                 await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}",
                                                     new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
-                                                if (StealthModePickBanCheck.IsChecked == true)
+                                                bool isStealth = false;
+                                                Dispatcher.Invoke(() => isStealth = StealthModePickBanCheck.IsChecked ?? false);
+
+                                                if (isStealth == true)
                                                 {
                                                     [System.Runtime.InteropServices.DllImport("user32.dll")]
                                                     static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
@@ -728,6 +738,7 @@ namespace LolWpfApp
                                                     var processes = System.Diagnostics.Process.GetProcessesByName("LeagueClientUx");
                                                     foreach (var p in processes)
                                                     {
+                                                        // WYMUSZONE MINIMALIZOWANIE OKNA W WINDOWSIE
                                                         ShowWindow(p.MainWindowHandle, SW_MINIMIZE);
                                                     }
                                                 }

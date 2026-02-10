@@ -8,6 +8,49 @@
         WindowStyle="None"
         Title="League Helper" Height="700" Width="900" Background="#1E1E1E" Icon="/Resources/lolicon.png" ResizeMode="CanMinimize">
     <Window.Resources>
+        <Style x:Key="ModernCheckBox" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="Gray"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal">
+                            <Grid Width="18" Height="18" VerticalAlignment="Center">
+                                <!-- Tło kwadracika -->
+                                <Border x:Name="Box" Background="#1A1A1A" BorderBrush="#444" BorderThickness="1" CornerRadius="3"/>
+                                <!-- Ptaszek (ukryty domyślnie) -->
+                                <Path x:Name="CheckMark" 
+                              Data="M 3,8 L 7,12 L 15,4" 
+                              Stroke="Gold" StrokeThickness="2" 
+                              Visibility="Collapsed" 
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Grid>
+                            <!-- Tekst obok -->
+                            <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <ControlTemplate.Triggers>
+                            <!-- HOVER: Rozjaśnienie obramowania -->
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="Gold"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <!-- ZAZNACZONY: Pokazujemy złoty ptaszek i dodajemy efekt poświaty -->
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="Gold"/>
+                                <Setter TargetName="Box" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="Gold" BlurRadius="5" ShadowDepth="0" Opacity="0.5"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="SpellSelectButtonStyle" TargetType="{x:Type Button}">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
@@ -632,12 +675,12 @@
                             <StackPanel Orientation="Vertical" Margin="10,5">
                                 <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Style="{StaticResource ModernToggle}" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0" IsChecked="False"/>
                                 <CheckBox x:Name="StealthModeCheck" Content="MINIMIZE AFTER ACCEPT" 
-              Foreground="Gray" VerticalAlignment="Center" Margin="0,5,0,0"/>
+              Foreground="Gray" VerticalAlignment="Center" Margin="0,5,0,0" Style="{StaticResource ModernCheckBox}"/>
                             </StackPanel>
                             <StackPanel Orientation="Vertical" Margin="10,5">
                                 <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Style="{StaticResource ModernToggle}" Click="AutoPickToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
                                 <CheckBox x:Name="StealthModePickBanCheck" Content="MINIMIZE AFTER PICK/BAN" 
-              Foreground="Gray" VerticalAlignment="Center" Margin="0,5,0,0"/>
+              Foreground="Gray" VerticalAlignment="Center" Margin="0,5,0,0" Style="{StaticResource ModernCheckBox}"/>
                             </StackPanel>
                             <ToggleButton x:Name="AutoRunesToggleButton" Content="AUTO RUNES" Style="{StaticResource ModernToggle}" Click="AutoRunesToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
                             <StackPanel Orientation="Vertical" Margin="10,0,0,0">
