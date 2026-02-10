@@ -629,8 +629,16 @@
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10" HorizontalAlignment="Center">
                         <TextBlock x:Name="Output" Text="" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal" Margin="0,10">
-                            <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Style="{StaticResource ModernToggle}" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0" IsChecked="False"/>
-                            <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Style="{StaticResource ModernToggle}" Click="AutoPickToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
+                            <StackPanel Orientation="Vertical" Margin="10,5">
+                                <ToggleButton x:Name="AutoAcceptToggleButton" Content="AUTO ACCEPT" Style="{StaticResource ModernToggle}" Click="AutoAcceptToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0" IsChecked="False"/>
+                                <CheckBox x:Name="StealthModeCheck" Content="MINIMIZE AFTER ACCEPT" 
+              Foreground="Gray" VerticalAlignment="Center" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Vertical" Margin="10,5">
+                                <ToggleButton x:Name="AutoPickToggleButton" Content="AUTO PICK/BAN" Style="{StaticResource ModernToggle}" Click="AutoPickToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
+                                <CheckBox x:Name="StealthModePickBanCheck" Content="MINIMIZE AFTER PICK/BAN" 
+              Foreground="Gray" VerticalAlignment="Center" Margin="0,5,0,0"/>
+                            </StackPanel>
                             <ToggleButton x:Name="AutoRunesToggleButton" Content="AUTO RUNES" Style="{StaticResource ModernToggle}" Click="AutoRunesToggleButton_Click" Width="150" Height="40" Margin="0,0,10,0"/>
                             <StackPanel Orientation="Vertical" Margin="10,0,0,0">
                                 <ToggleButton x:Name="AutoSkinToggleButton" Content="AUTO SKIN" Style="{StaticResource ModernToggle}" Click="AutoSkinToggleButton_Click" Width="150" Height="40" Margin="0,0,0,0"/>

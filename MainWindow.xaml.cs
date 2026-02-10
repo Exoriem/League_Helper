@@ -15,6 +15,7 @@ namespace LolWpfApp
 
     public class SkinItem
     {
+
         public string Name { get; set; }
         public string Rarity { get; set; }
         public string RpPriceDisplay { get; set; } // do wyświetlania
@@ -544,8 +545,11 @@ namespace LolWpfApp
                 SaveDraftSettings();
             }
         }
+            static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
         private async void AutoAcceptToggleButton_Click(object sender, RoutedEventArgs e)
         {
+
+
             var btn = sender as System.Windows.Controls.Primitives.ToggleButton;
             if (btn?.IsChecked != true) return;
 
@@ -579,13 +583,28 @@ namespace LolWpfApp
                                     if (acceptRes.IsSuccessStatusCode)
                                     {
                                         Dispatcher.Invoke(() => Output.Text = "Mecz zaakceptowany!");
+
+                                        if (StealthModeCheck.IsChecked == true)
+                                        {
+                                            [System.Runtime.InteropServices.DllImport("user32.dll")]
+                                            static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+                                            // Stałe dla ShowWindow
+                                            const int SW_MINIMIZE = 6;
+                                            var processes = System.Diagnostics.Process.GetProcessesByName("LeagueClientUx");
+                                            foreach (var p in processes)
+                                            {
+                                                ShowWindow(p.MainWindowHandle, SW_MINIMIZE);
+                                            }
+                                        }
+
                                     }
                                 }
                             }
                         }
                         catch { /* Klient gry może być zajęty */ }
                     }
-                    await Task.Delay(2000);
+                    await Task.Delay(1000);
                 }
             });
         }
@@ -676,6 +695,19 @@ namespace LolWpfApp
                                                 var body = new { championId = finalId, completed = true };
                                                 await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}",
                                                     new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
+                                                if (StealthModePickBanCheck.IsChecked == true)
+                                                {
+                                                    [System.Runtime.InteropServices.DllImport("user32.dll")]
+                                                    static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+                                                    // Stałe dla ShowWindow
+                                                    const int SW_MINIMIZE = 6;
+                                                    var processes = System.Diagnostics.Process.GetProcessesByName("LeagueClientUx");
+                                                    foreach (var p in processes)
+                                                    {
+                                                        ShowWindow(p.MainWindowHandle, SW_MINIMIZE);
+                                                    }
+                                                }
                                             }
                                         }
                                         else if (type == "pick")
@@ -686,6 +718,19 @@ namespace LolWpfApp
                                                 var body = new { championId = finalId, completed = isInProgress };
                                                 await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}",
                                                     new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
+                                                if (StealthModePickBanCheck.IsChecked == true)
+                                                {
+                                                    [System.Runtime.InteropServices.DllImport("user32.dll")]
+                                                    static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+                                                    // Stałe dla ShowWindow
+                                                    const int SW_MINIMIZE = 6;
+                                                    var processes = System.Diagnostics.Process.GetProcessesByName("LeagueClientUx");
+                                                    foreach (var p in processes)
+                                                    {
+                                                        ShowWindow(p.MainWindowHandle, SW_MINIMIZE);
+                                                    }
+                                                }
                                             }
                                         }
                                     }
