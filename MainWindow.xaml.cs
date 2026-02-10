@@ -634,6 +634,7 @@ namespace LolWpfApp
                         {
                             var session = JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement;
                             int myCellId = session.GetProperty("localPlayerCellId").GetInt32();
+                            string timerPhase = session.GetProperty("timer").GetProperty("phase").GetString();
 
                             // WYKRYWANIE ROLI
                             var me = session.GetProperty("myTeam").EnumerateArray().FirstOrDefault(p => p.GetProperty("cellId").GetInt32() == myCellId);
@@ -690,7 +691,7 @@ namespace LolWpfApp
                                     if (actorCellId == myCellId && !completed)
                                     {
                                         int finalId = 0;
-                                        if (type == "ban" && isInProgress)
+                                        if (type == "ban" && isInProgress && timerPhase == "BAN_PICK")
                                         {
                                             finalId = banIds.FirstOrDefault(id => !lockedIds.Contains(id));
                                             if (finalId > 0)
@@ -717,7 +718,7 @@ namespace LolWpfApp
                                                 }
                                             }
                                         }
-                                        else if (type == "pick")
+                                        else if (type == "pick" && timerPhase == "BAN_PICK" || timerPhase == "PLANNING")
                                         {
                                             finalId = pickIds.FirstOrDefault(id => !lockedIds.Contains(id));
                                             if (finalId > 0)
