@@ -620,6 +620,9 @@ namespace LolWpfApp
 
             await Task.Run(async () =>
             {
+                // FLAGA BLOKUJĄCA SPAM INTENCJI - pamięta ostatnio obsłużone ID akcji
+                int lastIntentActionId = -1;
+
                 while (true)
                 {
                     bool stillEnabled = false;
@@ -700,6 +703,7 @@ namespace LolWpfApp
                                                 var body = new { championId = finalId, completed = true };
                                                 await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}",
                                                     new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
+
                                                 bool isStealth = false;
                                                 Dispatcher.Invoke(() => isStealth = StealthModePickBanCheck.IsChecked ?? false);
 
@@ -708,40 +712,61 @@ namespace LolWpfApp
                                                     [System.Runtime.InteropServices.DllImport("user32.dll")]
                                                     static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
-                                                    // Stałe dla ShowWindow
                                                     const int SW_MINIMIZE = 6;
                                                     var processes = System.Diagnostics.Process.GetProcessesByName("LeagueClientUx");
                                                     foreach (var p in processes)
                                                     {
-                                                        // WYMUSZONE MINIMALIZOWANIE OKNA W WINDOWSIE
                                                         ShowWindow(p.MainWindowHandle, SW_MINIMIZE);
                                                     }
                                                 }
                                             }
                                         }
-                                        else if (type == "pick" && timerPhase == "BAN_PICK" || timerPhase == "PLANNING")
+                                        else if (type == "pick")
                                         {
-                                            finalId = pickIds.FirstOrDefault(id => !lockedIds.Contains(id));
-                                            if (finalId > 0)
+                                            // 1. FAZA INTENCJI (PLANNING) - WYKONA SIĘ TYLKO RAZ
+                                            if (timerPhase == "PLANNING")
                                             {
-                                                var body = new { championId = finalId, completed = isInProgress };
-                                                await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}",
-                                                    new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
-                                                bool isStealth = false;
-                                                Dispatcher.Invoke(() => isStealth = StealthModePickBanCheck.IsChecked ?? false);
-
-                                                if (isStealth == true)
+                                                // Sprawdzamy czy ta akcja deklaracji nie była już wysłana
+                                                if (actId != lastIntentActionId)
                                                 {
-                                                    [System.Runtime.InteropServices.DllImport("user32.dll")]
-                                                    static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-
-                                                    // Stałe dla ShowWindow
-                                                    const int SW_MINIMIZE = 6;
-                                                    var processes = System.Diagnostics.Process.GetProcessesByName("LeagueClientUx");
-                                                    foreach (var p in processes)
+                                                    finalId = pickIds.FirstOrDefault(id => !lockedIds.Contains(id));
+                                                    if (finalId > 0)
                                                     {
-                                                        // WYMUSZONE MINIMALIZOWANIE OKNA W WINDOWSIE
-                                                        ShowWindow(p.MainWindowHandle, SW_MINIMIZE);
+                                                        var body = new { championId = finalId, completed = false };
+                                                        var patchRes = await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}",
+                                                            new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
+
+                                                        if (patchRes.IsSuccessStatusCode)
+                                                        {
+                                                            lastIntentActionId = actId; // Blokada przed ponownym wejściem w tym champ select
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            // 2. FAZA WŁAŚCIWEGO PICKOWANIA (BAN_PICK + nasza kolej)
+                                            else if (timerPhase == "BAN_PICK" && isInProgress)
+                                            {
+                                                finalId = pickIds.FirstOrDefault(id => !lockedIds.Contains(id));
+                                                if (finalId > 0)
+                                                {
+                                                    var body = new { championId = finalId, completed = true };
+                                                    await lcuClient.PatchAsync($"https://127.0.0.1:{port}/lol-champ-select/v1/session/actions/{actId}",
+                                                        new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
+
+                                                    bool isStealth = false;
+                                                    Dispatcher.Invoke(() => isStealth = StealthModePickBanCheck.IsChecked ?? false);
+
+                                                    if (isStealth == true)
+                                                    {
+                                                        [System.Runtime.InteropServices.DllImport("user32.dll")]
+                                                        static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+                                                        const int SW_MINIMIZE = 6;
+                                                        var processes = System.Diagnostics.Process.GetProcessesByName("LeagueClientUx");
+                                                        foreach (var p in processes)
+                                                        {
+                                                            ShowWindow(p.MainWindowHandle, SW_MINIMIZE);
+                                                        }
                                                     }
                                                 }
                                             }
@@ -750,13 +775,17 @@ namespace LolWpfApp
                                 }
                             }
                         }
+                        else
+                        {
+                            // Gdy sesja nie istnieje (wyjście z lobby), resetujemy pamięć na następną grę
+                            lastIntentActionId = -1;
+                        }
                     }
                     catch { }
                     await Task.Delay(500);
                 }
             });
         }
-
 
 
 
