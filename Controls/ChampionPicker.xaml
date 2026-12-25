@@ -5,7 +5,7 @@
         <TextBox x:Name="SearchBox" Style="{StaticResource SearchTextBox}" Tag="Search champion…"
                  TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown"
                  PreviewMouseLeftButtonUp="SearchBox_MouseUp"/>
-        <Popup x:Name="ListPopup" StaysOpen="False" Placement="Bottom" VerticalOffset="4" Closed="ListPopup_Closed"
+        <Popup x:Name="ListPopup" Placement="Bottom" VerticalOffset="4" Closed="ListPopup_Closed"
                PlacementTarget="{Binding ElementName=SearchBox}" AllowsTransparency="True">
             <Border Style="{StaticResource PopupBorder}" Width="586" MinHeight="110" MaxHeight="400" Padding="8,8,4,8">
                 <Grid>

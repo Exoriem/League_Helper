@@ -3,6 +3,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 
 namespace LolWpfApp;
 
@@ -14,7 +15,36 @@ public partial class ChampionPicker : UserControl
 {
     private bool _updatingText;
 
-    public ChampionPicker() => InitializeComponent();
+    public ChampionPicker()
+    {
+        InitializeComponent();
+        Loaded += AttachToWindow;
+        IsVisibleChanged += (_, _) => { if (!IsVisible) ListPopup.IsOpen = false; };
+    }
+
+    /// <summary>
+    /// Lista sama pilnuje zamykania po kliknięciu obok. Popup.StaysOpen=False polega na przechwyceniu myszy,
+    /// które pole tekstowe zaraz po otwarciu zabiera, i kliknięcia obok przestają zamykać listę.
+    /// </summary>
+    private void AttachToWindow(object sender, RoutedEventArgs e)
+    {
+        Loaded -= AttachToWindow; // Loaded wraca przy każdym powrocie na zakładkę
+        var window = Window.GetWindow(this)!;
+        window.PreviewMouseDown += (_, _) =>
+        {
+            if (!SearchBox.IsMouseOver && !ListPopup.Child.IsMouseOver) ListPopup.IsOpen = false;
+        };
+        window.Deactivated += (_, _) => ListPopup.IsOpen = false;
+        window.SizeChanged += (_, _) => ListPopup.IsOpen = false;
+
+        // Pasek tytułu nie wysyła zwykłych zdarzeń myszy
+        const int WM_NCLBUTTONDOWN = 0xA1;
+        HwndSource.FromHwnd(new WindowInteropHelper(window).Handle)?.AddHook((IntPtr _, int message, IntPtr _, IntPtr _, ref bool _) =>
+        {
+            if (message == WM_NCLBUTTONDOWN) ListPopup.IsOpen = false;
+            return IntPtr.Zero;
+        });
+    }
 
     public IReadOnlyList<ChampionInfo> Champions { get; set; } = [];
     public ChampionInfo? Selected { get; private set; }
@@ -25,11 +55,11 @@ public partial class ChampionPicker : UserControl
     public event EventHandler<ChampionInfo>? Picked;
     public event EventHandler? Closed;
 
-    /// <summary>Rozwija pełną listę i ustawia kursor w polu wyszukiwania.</summary>
+    /// <summary>Czyści pole wyszukiwania i rozwija pełną listę. Wybór się nie zmienia, dopóki nie wskaże się innego championa.</summary>
     public void Open()
     {
         SearchBox.Focus();
-        SearchBox.SelectAll();
+        SetText("");
         ShowList("");
     }
 

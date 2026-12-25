@@ -26,7 +26,7 @@ public partial class MainWindow : Window
     private List<ChampionRunes> _presets = [];
     private AppSettings _settings = new();
 
-    private readonly ListReorder _reorder;
+    private readonly ChampionDrag _drag;
     private ObservableCollection<ChampionInfo>? _addTarget; // lista, dla której "+" otworzył wybór championa
 
     private readonly List<RoleLists> _roles =
@@ -43,7 +43,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         VersionText.Text = "Version " + Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
         RolesView.ItemsSource = _roles;
-        _reorder = new ListReorder(DragLayer, (DataTemplate)FindResource("DraftGhost"), SaveDraft);
+        DataFolderText.Text = AppStorage.Folder;
+        _drag = new ChampionDrag(DragLayer, (DataTemplate)FindResource("DraftGhost"), SaveDraft);
+        _drag.AttachSource(SelectedChampion);
         DraftPicker.SelectedChanged += (_, _) => UpdateDraftHint();
         DraftPicker.Picked += DraftPicker_Picked;
         DraftPicker.Closed += (_, _) => { _addTarget = null; UpdateDraftHint(); };
@@ -67,25 +69,47 @@ public partial class MainWindow : Window
     private void LoadSavedData()
     {
         _settings = AppStorage.Load<AppSettings>(AppStorage.SettingsFile);
-        MinimizeAfterAcceptCheck.IsChecked = _settings.MinimizeAfterAccept;
-        MinimizeDuringLobbyCheck.IsChecked = _settings.MinimizeDuringLobby;
-        SkinModeCombo.SelectedValue = _settings.SkinMode;
-        if (SkinModeCombo.SelectedIndex < 0) SkinModeCombo.SelectedIndex = 0;
-
+        ShowSettings();
         _presets = AppStorage.Load<List<ChampionRunes>>(AppStorage.RunesFile);
 
         // Lista championów z ostatniego uruchomienia pozwala edytować draft bez włączonej gry
         foreach (var (id, name) in AppStorage.Load<Dictionary<int, string>>(AppStorage.ChampionsFile))
             GetChampion(id).Name = name;
 
-        var draft = AppStorage.Load<DraftConfig>(AppStorage.DraftFile);
-        foreach (var role in _roles)
-        {
-            foreach (int id in draft.Picks.GetValueOrDefault(role.Key) ?? []) role.Picks.Add(GetChampion(id));
-            foreach (int id in draft.Bans.GetValueOrDefault(role.Key) ?? []) role.Bans.Add(GetChampion(id));
-        }
+        ShowDraft(AppStorage.Load<DraftConfig>(AppStorage.DraftFile));
         RefreshChampions();
     }
+
+    private void ShowSettings()
+    {
+        // Lokalna kopia, bo zmiana kontrolki od razu zapisuje ustawienia z ekranu
+        var (accept, lobby, skinMode) = (_settings.MinimizeAfterAccept, _settings.MinimizeDuringLobby, _settings.SkinMode);
+        MinimizeAfterAcceptCheck.IsChecked = accept;
+        MinimizeDuringLobbyCheck.IsChecked = lobby;
+        SkinModeCombo.SelectedValue = skinMode;
+        if (SkinModeCombo.SelectedIndex < 0) SkinModeCombo.SelectedIndex = 0;
+    }
+
+    private void ShowDraft(DraftConfig draft)
+    {
+        foreach (var role in _roles)
+        {
+            Fill(role.Picks, draft.Picks);
+            Fill(role.Bans, draft.Bans);
+
+            void Fill(ObservableCollection<ChampionInfo> list, Dictionary<string, List<int>> saved)
+            {
+                list.Clear();
+                foreach (int id in saved.GetValueOrDefault(role.Key) ?? []) list.Add(GetChampion(id));
+            }
+        }
+    }
+
+    private DraftConfig CurrentDraft() => new()
+    {
+        Picks = _roles.ToDictionary(r => r.Key, r => r.Picks.Select(c => c.Id).ToList()),
+        Bans = _roles.ToDictionary(r => r.Key, r => r.Bans.Select(c => c.Id).ToList()),
+    };
 
     private ChampionInfo GetChampion(int id)
     {
@@ -322,7 +346,7 @@ public partial class MainWindow : Window
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && _reorder.Cancel()) e.Handled = true;
+        if (_drag.HandleKey(e.Key == Key.System ? e.SystemKey : e.Key)) e.Handled = true;
         else if (SkinPreview.Visibility == Visibility.Visible)
         {
             if (e.Key is Key.Left or Key.Up) StepSkin(-1);
@@ -333,12 +357,25 @@ public partial class MainWindow : Window
         base.OnPreviewKeyDown(e);
     }
 
+    protected override void OnPreviewKeyUp(KeyEventArgs e)
+    {
+        // Puszczenie Alt podczas przeciągania: znów przenoszenie, bez otwierania menu okna
+        if (_drag.HandleKey(e.Key == Key.System ? e.SystemKey : e.Key)) e.Handled = true;
+        base.OnPreviewKeyUp(e);
+    }
+
     // ===== Listy draftu =====
 
-    private void UpdateDraftHint() =>
-        DraftHint.Text = DraftPicker.Selected is { } champion
-            ? $"{champion.Name} selected. Press + under a role to add."
-            : "Press + under a role to add a champion. Drag champions to set their priority.";
+    private void UpdateDraftHint()
+    {
+        SelectedChampion.DataContext = DraftPicker.Selected;
+        SelectedPanel.Visibility = DraftPicker.Selected != null ? Visibility.Visible : Visibility.Collapsed;
+        DraftHint.Text = DraftPicker.Selected != null
+            ? "Drag onto a list or press +"
+            : "Press + to add a champion. Drag between lists to move, hold Alt to copy.";
+    }
+
+    private void ClearSelected_Click(object sender, RoutedEventArgs e) => DraftPicker.Clear();
 
     private void AddPick_Click(object sender, RoutedEventArgs e)
     {
@@ -355,13 +392,11 @@ public partial class MainWindow : Window
     /// <summary>Dodaje wybranego championa, a gdy nie ma kogo dodać - otwiera listę do wyboru.</summary>
     private void AddChampion(ObservableCollection<ChampionInfo> list, string listName)
     {
-        if (DraftPicker.Selected is { } champion && !list.Contains(champion))
+        if (DraftPicker.Selected is { } champion)
         {
-            list.Add(champion);
-            SaveDraft();
+            AddOrFlash(list, champion);
             return;
         }
-        DraftPicker.Clear();
         DraftHint.Text = $"Choose a champion for {listName}.";
         _addTarget = list;
         DraftPicker.Open();
@@ -371,12 +406,19 @@ public partial class MainWindow : Window
     {
         if (_addTarget is not { } list) return;
         _addTarget = null;
-        if (!list.Contains(champion))
-        {
-            list.Add(champion);
-            SaveDraft();
-        }
+        AddOrFlash(list, champion);
         DraftPicker.Clear(); // następny "+" znów zapyta o championa
+    }
+
+    private void AddOrFlash(ObservableCollection<ChampionInfo> list, ChampionInfo champion)
+    {
+        if (list.Contains(champion))
+        {
+            _drag.Flash(list, champion);
+            return;
+        }
+        list.Add(champion);
+        SaveDraft();
     }
 
     private void DraftList_Loaded(object sender, RoutedEventArgs e)
@@ -384,7 +426,7 @@ public partial class MainWindow : Window
         // Loaded wraca przy każdym powrocie na zakładkę
         var list = (ListBox)sender;
         list.Loaded -= DraftList_Loaded;
-        _reorder.Attach(list);
+        _drag.AttachList(list);
     }
 
     private void RemoveChampion_Click(object sender, RoutedEventArgs e)
@@ -398,11 +440,7 @@ public partial class MainWindow : Window
 
     private void SaveDraft()
     {
-        var saved = AppStorage.Save(AppStorage.DraftFile, new DraftConfig
-        {
-            Picks = _roles.ToDictionary(r => r.Key, r => r.Picks.Select(c => c.Id).ToList()),
-            Bans = _roles.ToDictionary(r => r.Key, r => r.Bans.Select(c => c.Id).ToList()),
-        });
+        bool saved = AppStorage.Save(AppStorage.DraftFile, CurrentDraft());
         if (!saved) SetActivity("Could not save draft lists", isError: true);
     }
 

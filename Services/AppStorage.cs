@@ -15,6 +15,8 @@ public static class AppStorage
     public const string SettingsFile = "settings.json";
     public const string ChampionsFile = "champions_cache.json";
 
+    public const string BeforeImportFile = "before_import.json";
+
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
 
     public static string Folder { get; } = Path.Combine(
@@ -39,12 +41,13 @@ public static class AppStorage
     }
 
     /// <summary>Zwraca false, gdy zapis się nie udał.</summary>
-    public static bool Save<T>(string fileName, T value)
+    public static bool Save<T>(string fileName, T value) => SaveTo(Path.Combine(Folder, fileName), value);
+
+    public static bool SaveTo<T>(string path, T value)
     {
         try
         {
-            Directory.CreateDirectory(Folder);
-            var path = Path.Combine(Folder, fileName);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             // Zapis przez plik tymczasowy: przerwany zapis nie uszkodzi istniejących danych
             var temp = path + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(value));
@@ -53,7 +56,7 @@ public static class AppStorage
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Save {fileName}: {ex}");
+            Debug.WriteLine($"Save {path}: {ex}");
             return false;
         }
     }

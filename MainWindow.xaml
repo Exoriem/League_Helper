@@ -14,7 +14,7 @@
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
-        <!-- Wiersz championa na liście roli; przeciąganie obsługuje ListReorder -->
+        <!-- Wiersz championa na liście roli; przeciąganie obsługuje ChampionDrag -->
         <DataTemplate x:Key="DraftRow" DataType="{x:Type local:ChampionInfo}">
             <Grid Background="Transparent" Height="26" ToolTip="{Binding Name}">
                 <Grid.ColumnDefinitions>
@@ -52,13 +52,25 @@
 
         <!-- Wiersz lecący za myszką -->
         <DataTemplate x:Key="DraftGhost" DataType="{x:Type local:ChampionInfo}">
-            <Border Background="{StaticResource HoverBrush}" BorderBrush="{StaticResource GoldBrush}" BorderThickness="1" CornerRadius="4" Padding="3,1">
+            <Border x:Name="Frame" Background="{StaticResource HoverBrush}" BorderBrush="{StaticResource GoldBrush}" BorderThickness="1" CornerRadius="4" Padding="3,1">
                 <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="5" Opacity="0.6"/></Border.Effect>
-                <StackPanel Orientation="Horizontal">
+                <DockPanel>
                     <Image Source="{Binding Icon}" Width="24" Height="24"/>
-                    <TextBlock Text="{Binding Name}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextBrush}"/>
-                </StackPanel>
+                    <Border x:Name="CopyBadge" DockPanel.Dock="Right" Width="18" Height="18" CornerRadius="9" Margin="0,0,3,0" Background="{StaticResource PickBrush}" Visibility="Collapsed">
+                        <Path Style="{StaticResource Icon}" Width="9" Height="9" Data="{StaticResource IconPlus}" Stroke="#0B1017" StrokeThickness="2.4"/>
+                    </Border>
+                    <TextBlock Text="{Binding Name}" Margin="8,0,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextBrush}"/>
+                </DockPanel>
             </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}}" Value="Copy">
+                    <Setter TargetName="CopyBadge" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}}" Value="Blocked">
+                    <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource DangerBrush}"/>
+                    <Setter TargetName="Frame" Property="Opacity" Value="0.7"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
 
         <Style x:Key="DraftItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -68,34 +80,36 @@
         </Style>
 
         <DataTemplate x:Key="RoleColumn" DataType="{x:Type local:RoleLists}">
-            <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,10,0">
+            <Border Style="{StaticResource Card}" Padding="6" Margin="0,0,10,0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="3*"/>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="2*"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Foreground="{StaticResource GoldBrush}" Margin="4,2,0,6"/>
-
-                    <DockPanel Grid.Row="1" Margin="4,0,0,4">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="{StaticResource IconPlus}"
-                                Foreground="{StaticResource OnBrush}" ToolTip="Add a champion to picks" Click="AddPick_Click"/>
-                        <TextBlock Text="Picks" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
-                    </DockPanel>
-                    <ListBox Grid.Row="2" Tag="Picks" ItemsSource="{Binding Picks}" ItemTemplate="{StaticResource DraftRow}" Focusable="False"
-                             ItemContainerStyle="{StaticResource DraftItem}" Loaded="DraftList_Loaded"/>
-
-                    <Border Grid.Row="3" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,6,0,4" Padding="4,6,0,0">
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Foreground="{StaticResource GoldBrush}" Margin="8,4,0,8"/>
+                    <Border Grid.Row="1" Background="{StaticResource PickTintBrush}" BorderBrush="{StaticResource PickLineBrush}" BorderThickness="1" CornerRadius="6" Padding="3,5">
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="{StaticResource IconPlus}"
-                                    Foreground="{StaticResource DangerTextBrush}" ToolTip="Add a champion to bans" Click="AddBan_Click"/>
-                            <TextBlock Text="Bans" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                            <DockPanel DockPanel.Dock="Top" Margin="5,0,4,4">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="{StaticResource IconPlus}"
+                                        Foreground="{StaticResource PickBrush}" ToolTip="Add a champion to picks" Click="AddPick_Click"/>
+                                <TextBlock Text="PICKS" FontSize="12" FontWeight="Bold" Foreground="{StaticResource PickBrush}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <ListBox Tag="Picks" ItemsSource="{Binding Picks}" ItemTemplate="{StaticResource DraftRow}" Focusable="False"
+                                     ItemContainerStyle="{StaticResource DraftItem}" Loaded="DraftList_Loaded"/>
                         </DockPanel>
                     </Border>
-                    <ListBox Grid.Row="4" Tag="Bans" ItemsSource="{Binding Bans}" ItemTemplate="{StaticResource DraftRow}" Focusable="False"
-                             ItemContainerStyle="{StaticResource DraftItem}" Loaded="DraftList_Loaded"/>
+                    <Border Grid.Row="2" Background="{StaticResource BanTintBrush}" BorderBrush="{StaticResource BanLineBrush}" BorderThickness="1" CornerRadius="6" Padding="3,5" Margin="0,6,0,0">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="5,0,4,4">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="{StaticResource IconPlus}"
+                                        Foreground="{StaticResource BanBrush}" ToolTip="Add a champion to bans" Click="AddBan_Click"/>
+                                <TextBlock Text="BANS" FontSize="12" FontWeight="Bold" Foreground="{StaticResource BanBrush}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <ListBox Tag="Bans" ItemsSource="{Binding Bans}" ItemTemplate="{StaticResource DraftRow}" Focusable="False"
+                                     ItemContainerStyle="{StaticResource DraftItem}" Loaded="DraftList_Loaded"/>
+                        </DockPanel>
+                    </Border>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -205,8 +219,21 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <local:ChampionPicker x:Name="DraftPicker"/>
-                        <TextBlock x:Name="DraftHint" Grid.Column="1" Style="{StaticResource Muted}" Margin="16,0" VerticalAlignment="Center"
-                                   Text="Press + under a role to add a champion. Drag champions to set their priority."/>
+                        <DockPanel Grid.Column="1" Margin="12,0">
+                            <!-- Wybrany champion: można go stąd przeciągnąć na listę -->
+                            <StackPanel x:Name="SelectedPanel" Orientation="Horizontal" Margin="0,0,12,0" Visibility="Collapsed">
+                                <Border x:Name="SelectedChampion" Background="{StaticResource HoverBrush}" BorderBrush="{StaticResource GoldBrush}" BorderThickness="1"
+                                        CornerRadius="4" Padding="4,3,10,3" VerticalAlignment="Center" Cursor="SizeAll">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{Binding Icon}" Width="28" Height="28"/>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Button Style="{StaticResource IconButton}" Tag="{StaticResource IconClose}" Margin="4,0,0,0" ToolTip="Clear selection" Click="ClearSelected_Click"/>
+                            </StackPanel>
+                            <TextBlock x:Name="DraftHint" Style="{StaticResource Muted}" Margin="4,0,0,0" VerticalAlignment="Center"
+                                       Text="Press + to add a champion. Drag between lists to move, hold Alt to copy."/>
+                        </DockPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <Ellipse Width="7" Height="7" Fill="{StaticResource DangerBrush}" Margin="0,1,7,0"/>
                             <TextBlock Text="No saved runes" Style="{StaticResource Muted}"/>
@@ -450,6 +477,62 @@
                     <TextBlock Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,18,0,0"
                                Text="Built with .NET and WPF. Independent project, not affiliated with Riot Games."/>
                 </StackPanel>
+            </TabItem>
+
+            <!-- ===== KOPIA DANYCH ===== (zakładki z dołu idą od najniższej) -->
+            <TabItem DockPanel.Dock="Bottom" Header="Backup" Tag="{StaticResource IconBackup}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel Margin="0,4,0,0">
+                        <TextBlock Text="Export and import" Style="{StaticResource PageTitle}" Margin="0,0,0,16"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource Card}" Padding="20">
+                                <StackPanel>
+                                    <TextBlock Text="Export" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock Text="Choose what to save to a file." Style="{StaticResource Muted}" Margin="0,6,0,10"/>
+                                    <CheckBox x:Name="ExportPicks" Content="Picks" Height="30" IsChecked="True"/>
+                                    <CheckBox x:Name="ExportBans" Content="Bans" Height="30" IsChecked="True"/>
+                                    <CheckBox x:Name="ExportRunes" Content="Runes and spells" Height="30" IsChecked="True"/>
+                                    <CheckBox x:Name="ExportSettings" Content="App settings" Height="30" IsChecked="True"/>
+                                    <Button Content="Export to file…" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,14,0,0" Click="Export_Click"/>
+                                    <TextBlock x:Name="ExportStatus" Style="{StaticResource Muted}" Margin="0,12,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="20">
+                                <StackPanel>
+                                    <TextBlock Text="Import" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock Text="Picks, bans and settings are replaced. Runes replace only the champions found in the file."
+                                               Style="{StaticResource Muted}" Margin="0,6,0,14"/>
+                                    <Button x:Name="ChooseImportButton" Content="Choose file…" Style="{StaticResource ButtonBase}" HorizontalAlignment="Left" Click="ChooseImport_Click"/>
+                                    <TextBlock x:Name="ImportStatus" Style="{StaticResource Muted}" Margin="0,12,0,0"/>
+                                    <StackPanel x:Name="ImportPanel" Margin="0,8,0,0" Visibility="Collapsed">
+                                        <CheckBox x:Name="ImportPicks" Content="Picks" Height="30" IsChecked="True"/>
+                                        <CheckBox x:Name="ImportBans" Content="Bans" Height="30" IsChecked="True"/>
+                                        <CheckBox x:Name="ImportRunes" Content="Runes and spells" Height="30" IsChecked="True"/>
+                                        <CheckBox x:Name="ImportSettings" Content="App settings" Height="30" IsChecked="True"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                            <Button Content="Import selected" Style="{StaticResource PrimaryButton}" Click="Import_Click"/>
+                                            <Button Content="Cancel" Style="{StaticResource ButtonBase}" Margin="8,0,0,0" Click="CancelImport_Click"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <Border Style="{StaticResource Card}" Padding="20" Margin="0,12,0,0">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Open folder" Style="{StaticResource ButtonBase}" Margin="16,0,0,0" Click="OpenDataFolder_Click"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Data folder" Style="{StaticResource CardTitle}"/>
+                                    <TextBlock x:Name="DataFolderText" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
 
