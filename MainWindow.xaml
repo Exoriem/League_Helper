@@ -329,135 +329,150 @@
                                             <TextBlock Text="F" Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </StackPanel>
-                                    <Button x:Name="RecommendedButton" Content="Recommended runes" Style="{StaticResource ButtonBase}" Margin="0,16,0,0"
-                                            ToolTip="Runes suggested by the League client" Click="Recommended_Click"/>
-                                    <Button x:Name="SaveRunesButton" Content="Save runes" Style="{StaticResource PrimaryButton}" Margin="0,8,0,0" Click="SaveRunes_Click"/>
-                                    <TextBlock x:Name="RuneStatusText" Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,10,0,0"/>
-                                    <StackPanel x:Name="StatsLinks" Margin="0,14,0,-8" Visibility="Collapsed">
-                                        <Button x:Name="ShyvLink" Style="{StaticResource LinkButton}" Click="Shyv_Click" Margin="0,0,0,8">
-                                            <StackPanel Orientation="Horizontal">
-                                                <Path Style="{StaticResource Icon}" Width="15" Height="15" Data="{StaticResource IconStats}" Margin="0,0,8,0"/>
-                                                <TextBlock Text="shyv.net" VerticalAlignment="Center"/>
-                                            </StackPanel>
-                                        </Button>
-                                        <Button x:Name="OnetricksLink" Style="{StaticResource LinkButton}" Click="Onetricks_Click" Margin="0,0,0,8">
-                                            <StackPanel Orientation="Horizontal">
-                                                <Path Style="{StaticResource Icon}" Width="15" Height="15" Data="{StaticResource IconCrown}" Margin="0,0,8,0"/>
-                                                <TextBlock Text="onetricks.gg" VerticalAlignment="Center"/>
-                                            </StackPanel>
-                                        </Button>
-                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
 
-                        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
-                            <Grid x:Name="RuneEditorPanel" VerticalAlignment="Top">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="11*"/>
-                                    <ColumnDefinition Width="24"/>
-                                    <ColumnDefinition Width="10*"/>
-                                </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <!-- Tyle mają drzewka: dolny pasek trzyma się ich także w wysokim oknie -->
+                                <RowDefinition MaxHeight="464"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
 
-                                <!-- Główne drzewko -->
-                                <Grid x:Name="PrimaryTree">
+                            <DockPanel Margin="0,0,0,12">
+                                <Button x:Name="SaveRunesButton" Content="Save runes" Style="{StaticResource PrimaryButton}" Width="182" Click="SaveRunes_Click"/>
+                                <TextBlock x:Name="RuneStatusText" Style="{StaticResource Muted}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                            </DockPanel>
+
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                <Grid x:Name="RuneEditorPanel" VerticalAlignment="Top">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="76"/>
-                                        <ColumnDefinition/>
+                                        <ColumnDefinition Width="11*"/>
+                                        <ColumnDefinition Width="24"/>
+                                        <ColumnDefinition Width="10*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="84"/>
-                                        <RowDefinition Height="116"/>
-                                        <RowDefinition Height="88"/>
-                                        <RowDefinition Height="88"/>
-                                        <RowDefinition Height="88"/>
-                                    </Grid.RowDefinitions>
-                                    <Rectangle Grid.RowSpan="5" Style="{StaticResource RuneLine}" Margin="0,68,0,44"/>
-                                    <Grid Width="68" Height="68" VerticalAlignment="Top">
-                                        <Ellipse Fill="#0B1218" Stroke="{DynamicResource PathBrush}" StrokeThickness="1" Opacity="0.6"/>
-                                        <Ellipse Margin="5" Stroke="{DynamicResource PathBrush}" StrokeThickness="2.5"/>
-                                        <Image x:Name="PrimaryEmblem" Margin="17"/>
-                                    </Grid>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,2,0,0">
-                                        <TextBlock x:Name="PrimaryPathName" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource PathBrush}" Margin="0,0,0,4"/>
-                                        <StackPanel x:Name="PrimaryPathSelector" Orientation="Horizontal" HorizontalAlignment="Center" Height="38"/>
-                                    </StackPanel>
-                                    <Control Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
-                                    <CheckBox x:Name="PrimaryNode0" Grid.Row="1" Style="{StaticResource RuneNode}"/>
-                                    <StackPanel x:Name="Row0" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                    <Control Grid.Row="1" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
-                                    <CheckBox x:Name="PrimaryNode1" Grid.Row="2" Style="{StaticResource RuneNode}"/>
-                                    <StackPanel x:Name="Row1" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                    <Control Grid.Row="2" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
-                                    <CheckBox x:Name="PrimaryNode2" Grid.Row="3" Style="{StaticResource RuneNode}"/>
-                                    <StackPanel x:Name="Row2" Grid.Row="3" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                    <Control Grid.Row="3" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
-                                    <CheckBox x:Name="PrimaryNode3" Grid.Row="4" Style="{StaticResource RuneNode}"/>
-                                    <StackPanel x:Name="Row3" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                </Grid>
 
-                                <StackPanel Grid.Column="2">
-                                    <!-- Poboczne drzewko: 3 rzędy, ale tylko 2 wybory -->
-                                    <Grid x:Name="SecondaryTree">
+                                    <!-- Główne drzewko -->
+                                    <Grid x:Name="PrimaryTree">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="76"/>
                                             <ColumnDefinition/>
                                         </Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="84"/>
-                                            <RowDefinition Height="72"/>
-                                            <RowDefinition Height="72"/>
-                                            <RowDefinition Height="72"/>
+                                            <RowDefinition Height="116"/>
+                                            <RowDefinition Height="88"/>
+                                            <RowDefinition Height="88"/>
+                                            <RowDefinition Height="88"/>
                                         </Grid.RowDefinitions>
-                                        <Rectangle Grid.RowSpan="4" Style="{StaticResource RuneLine}" Margin="0,68,0,54"/>
+                                        <Rectangle Grid.RowSpan="5" Style="{StaticResource RuneLine}" Margin="0,68,0,44"/>
                                         <Grid Width="68" Height="68" VerticalAlignment="Top">
                                             <Ellipse Fill="#0B1218" Stroke="{DynamicResource PathBrush}" StrokeThickness="1" Opacity="0.6"/>
                                             <Ellipse Margin="5" Stroke="{DynamicResource PathBrush}" StrokeThickness="2.5"/>
-                                            <Image x:Name="SecondaryEmblem" Margin="17"/>
+                                            <Image x:Name="PrimaryEmblem" Margin="17"/>
                                         </Grid>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,2,0,0">
-                                            <TextBlock x:Name="SecondaryPathName" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource PathBrush}" Margin="0,0,0,4"/>
-                                            <StackPanel x:Name="SecondaryPathSelector" Orientation="Horizontal" HorizontalAlignment="Center" Height="38"/>
+                                            <TextBlock x:Name="PrimaryPathName" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource PathBrush}" Margin="0,0,0,4"/>
+                                            <StackPanel x:Name="PrimaryPathSelector" Orientation="Horizontal" HorizontalAlignment="Center" Height="38"/>
                                         </StackPanel>
                                         <Control Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
-                                        <UniformGrid Grid.Row="1" Grid.RowSpan="3" Rows="2">
-                                            <CheckBox x:Name="SecondaryNode0" Style="{StaticResource RuneNode}"/>
-                                            <CheckBox x:Name="SecondaryNode1" Style="{StaticResource RuneNode}"/>
-                                        </UniformGrid>
-                                        <StackPanel x:Name="SecRow1" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                        <CheckBox x:Name="PrimaryNode0" Grid.Row="1" Style="{StaticResource RuneNode}"/>
+                                        <StackPanel x:Name="Row0" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
                                         <Control Grid.Row="1" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
-                                        <StackPanel x:Name="SecRow2" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                        <CheckBox x:Name="PrimaryNode1" Grid.Row="2" Style="{StaticResource RuneNode}"/>
+                                        <StackPanel x:Name="Row1" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
                                         <Control Grid.Row="2" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
-                                        <StackPanel x:Name="SecRow3" Grid.Row="3" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                </Grid>
+                                        <CheckBox x:Name="PrimaryNode2" Grid.Row="3" Style="{StaticResource RuneNode}"/>
+                                        <StackPanel x:Name="Row2" Grid.Row="3" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                        <Control Grid.Row="3" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                        <CheckBox x:Name="PrimaryNode3" Grid.Row="4" Style="{StaticResource RuneNode}"/>
+                                        <StackPanel x:Name="Row3" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                    </Grid>
 
-                                    <!-- Statystyki -->
-                                    <Grid x:Name="ShardTree" Margin="0,14,0,0">
-                                        <Grid.Resources>
-                                            <SolidColorBrush x:Key="PathBrush" Color="#C8AA6E"/>
-                                        </Grid.Resources>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="76"/>
-                                            <ColumnDefinition/>
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="50"/>
-                                            <RowDefinition Height="50"/>
-                                            <RowDefinition Height="50"/>
-                                        </Grid.RowDefinitions>
-                                        <Rectangle Grid.RowSpan="3" Style="{StaticResource RuneLine}" Margin="0,25"/>
-                                        <CheckBox x:Name="ShardNode0" Grid.Row="0" Style="{StaticResource RuneNode}"/>
-                                        <StackPanel x:Name="ShardRow1" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                        <Control Grid.Row="0" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
-                                        <CheckBox x:Name="ShardNode1" Grid.Row="1" Style="{StaticResource RuneNode}"/>
-                                        <StackPanel x:Name="ShardRow2" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                        <Control Grid.Row="1" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
-                                        <CheckBox x:Name="ShardNode2" Grid.Row="2" Style="{StaticResource RuneNode}"/>
-                                        <StackPanel x:Name="ShardRow3" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                    <StackPanel Grid.Column="2">
+                                        <!-- Poboczne drzewko: 3 rzędy, ale tylko 2 wybory -->
+                                        <Grid x:Name="SecondaryTree">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="76"/>
+                                                <ColumnDefinition/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="84"/>
+                                                <RowDefinition Height="72"/>
+                                                <RowDefinition Height="72"/>
+                                                <RowDefinition Height="72"/>
+                                            </Grid.RowDefinitions>
+                                            <Rectangle Grid.RowSpan="4" Style="{StaticResource RuneLine}" Margin="0,68,0,54"/>
+                                            <Grid Width="68" Height="68" VerticalAlignment="Top">
+                                                <Ellipse Fill="#0B1218" Stroke="{DynamicResource PathBrush}" StrokeThickness="1" Opacity="0.6"/>
+                                                <Ellipse Margin="5" Stroke="{DynamicResource PathBrush}" StrokeThickness="2.5"/>
+                                                <Image x:Name="SecondaryEmblem" Margin="17"/>
+                                            </Grid>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,2,0,0">
+                                                <TextBlock x:Name="SecondaryPathName" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource PathBrush}" Margin="0,0,0,4"/>
+                                                <StackPanel x:Name="SecondaryPathSelector" Orientation="Horizontal" HorizontalAlignment="Center" Height="38"/>
+                                            </StackPanel>
+                                            <Control Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                            <UniformGrid Grid.Row="1" Grid.RowSpan="3" Rows="2">
+                                                <CheckBox x:Name="SecondaryNode0" Style="{StaticResource RuneNode}"/>
+                                                <CheckBox x:Name="SecondaryNode1" Style="{StaticResource RuneNode}"/>
+                                            </UniformGrid>
+                                            <StackPanel x:Name="SecRow1" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                            <Control Grid.Row="1" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                            <StackPanel x:Name="SecRow2" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                            <Control Grid.Row="2" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                            <StackPanel x:Name="SecRow3" Grid.Row="3" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                    </Grid>
+
+                                        <!-- Statystyki -->
+                                        <Grid x:Name="ShardTree" Margin="0,14,0,0">
+                                            <Grid.Resources>
+                                                <SolidColorBrush x:Key="PathBrush" Color="#C8AA6E"/>
+                                            </Grid.Resources>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="76"/>
+                                                <ColumnDefinition/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="50"/>
+                                                <RowDefinition Height="50"/>
+                                                <RowDefinition Height="50"/>
+                                            </Grid.RowDefinitions>
+                                            <Rectangle Grid.RowSpan="3" Style="{StaticResource RuneLine}" Margin="0,25"/>
+                                            <CheckBox x:Name="ShardNode0" Grid.Row="0" Style="{StaticResource RuneNode}"/>
+                                            <StackPanel x:Name="ShardRow1" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                            <Control Grid.Row="0" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                            <CheckBox x:Name="ShardNode1" Grid.Row="1" Style="{StaticResource RuneNode}"/>
+                                            <StackPanel x:Name="ShardRow2" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                            <Control Grid.Row="1" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                            <CheckBox x:Name="ShardNode2" Grid.Row="2" Style="{StaticResource RuneNode}"/>
+                                            <StackPanel x:Name="ShardRow3" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                    </Grid>
+                                    </StackPanel>
                                 </Grid>
+                            </ScrollViewer>
+
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
+                                <StackPanel x:Name="StatsLinks" Orientation="Horizontal" IsEnabled="False">
+                                    <Button x:Name="ShyvLink" Style="{StaticResource ButtonBase}" Foreground="{StaticResource GoldBrush}" Margin="0,0,8,0" Click="Shyv_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Style="{StaticResource Icon}" Width="15" Height="15" Data="{StaticResource IconStats}" Margin="0,0,8,0"/>
+                                            <TextBlock Text="shyv.net" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="OnetricksLink" Style="{StaticResource ButtonBase}" Foreground="{StaticResource GoldBrush}" Margin="0,0,8,0" Click="Onetricks_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Style="{StaticResource Icon}" Width="15" Height="15" Data="{StaticResource IconCrown}" Margin="0,0,8,0"/>
+                                            <TextBlock Text="onetricks.gg" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
                                 </StackPanel>
-                            </Grid>
-                        </ScrollViewer>
+                                <Button x:Name="RecommendedButton" Content="Recommended runes" Style="{StaticResource ButtonBase}"
+                                        ToolTip="Runes suggested by the League client" Click="Recommended_Click"/>
+                            </StackPanel>
+                        </Grid>
                     </Grid>
                 </Grid>
             </TabItem>
@@ -609,7 +624,7 @@
             <Button Style="{StaticResource WindowButton}" Tag="{StaticResource IconClose}" ToolTip="Close" Background="{StaticResource DangerBrush}" Click="Close_Click"/>
         </StackPanel>
 
-        <Popup x:Name="RecommendedPopup" StaysOpen="False" Placement="Right" HorizontalOffset="8" AllowsTransparency="True"
+        <Popup x:Name="RecommendedPopup" StaysOpen="False" Placement="Top" VerticalOffset="-6" AllowsTransparency="True"
                PlacementTarget="{Binding ElementName=RecommendedButton}">
             <Border Style="{StaticResource PopupBorder}" Padding="14,9">
                 <StackPanel x:Name="RecommendedList"/>

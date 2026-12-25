@@ -167,7 +167,7 @@ public partial class MainWindow
 
     private void UpdateStatsLinks()
     {
-        StatsLinks.Visibility = RunePicker.Selected != null ? Visibility.Visible : Visibility.Collapsed;
+        StatsLinks.IsEnabled = RunePicker.Selected != null;
         if (RunePicker.Selected is not { } champion) return;
         ShyvLink.ToolTip = ShyvUrl(champion);
         OnetricksLink.ToolTip = OnetricksUrl(champion);
