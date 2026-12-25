@@ -183,7 +183,9 @@ public partial class MainWindow : Window
         {
             int id = champion.GetProperty("id").GetInt32();
             // Poza zakresem są puste sloty i postacie z trybów specjalnych
-            if (id is > 0 and < 1000) names[id] = champion.GetProperty("name").GetString() ?? "";
+            if (id is <= 0 or >= 1000) continue;
+            names[id] = champion.GetProperty("name").GetString() ?? "";
+            if (champion.TryGetProperty("alias", out var alias)) GetChampion(id).Alias = alias.GetString() ?? "";
         }
         if (names.Count == 0) return false;
 

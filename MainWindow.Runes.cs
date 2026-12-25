@@ -269,6 +269,7 @@ public partial class MainWindow
         RuneEditorPanel.IsEnabled = ready;
         SpellPanel.IsEnabled = ready;
         SaveRunesButton.IsEnabled = ready;
+        RecommendedButton.IsEnabled = ready;
         if (_styles.Count == 0) SetRuneStatus("Start the League client to load runes.", "MutedBrush");
         else if (RunePicker.Selected == null) SetRuneStatus("Choose a champion to edit runes.", "MutedBrush");
     }
@@ -278,6 +279,7 @@ public partial class MainWindow
     private void RunePicker_SelectedChanged(object? sender, EventArgs e)
     {
         UpdateRuneEditorState();
+        UpdateStatsLinks();
         if (RunePicker.Selected is not { } champion) return; // tekst w trakcie pisania - zostaw edytor bez zmian
 
         LoadPresetIntoEditor(champion);

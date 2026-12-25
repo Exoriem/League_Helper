@@ -25,6 +25,7 @@ public class ChampionInfo : ObservableObject
     private bool _hasRunes;
 
     public int Id { get; init; }
+    public string Alias { get; set; } = ""; // nazwa techniczna, np. "MonkeyKing"; pusta bez klienta gry
     public string Name { get => _name; set => Set(ref _name, value); }
     public ImageSource? Icon { get => _icon; set => Set(ref _icon, value); }
     public bool HasRunes { get => _hasRunes; set => Set(ref _hasRunes, value); }

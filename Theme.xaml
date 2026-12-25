@@ -33,6 +33,8 @@
     <Geometry x:Key="IconRunes">M12,3 L20,12 L12,21 L4,12 Z M12,8 L15.5,12 L12,16 L8.5,12 Z</Geometry>
     <Geometry x:Key="IconAbout">M12,3 A9,9 0 1 1 11.99,3 Z M12,11 V16.5 M12,7.4 V7.6</Geometry>
     <Geometry x:Key="IconBackup">M8,4 V17 M4,13 L8,17 L12,13 M16,20 V7 M12,11 L16,7 L20,11</Geometry>
+    <Geometry x:Key="IconStats">M4,20 H20 M6.5,16 V11 M12,16 V5 M17.5,16 V8</Geometry>
+    <Geometry x:Key="IconCrown">M4,18 H20 M4,14.5 L3,6.5 L8,10 L12,4.5 L16,10 L21,6.5 L20,14.5 Z</Geometry>
     <Geometry x:Key="IconSearch">M10.5,4 A6.5,6.5 0 1 1 10.49,4 Z M15.5,15.5 L20,20</Geometry>
     <Geometry x:Key="IconClose">M6,6 L18,18 M18,6 L6,18</Geometry>
     <Geometry x:Key="IconMinimize">M5,12 H19</Geometry>

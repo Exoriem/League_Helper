@@ -329,8 +329,24 @@
                                             <TextBlock Text="F" Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </StackPanel>
-                                    <Button x:Name="SaveRunesButton" Content="Save runes" Style="{StaticResource PrimaryButton}" Margin="0,16,0,0" Click="SaveRunes_Click"/>
+                                    <Button x:Name="RecommendedButton" Content="Recommended runes" Style="{StaticResource ButtonBase}" Margin="0,16,0,0"
+                                            ToolTip="Runes suggested by the League client" Click="Recommended_Click"/>
+                                    <Button x:Name="SaveRunesButton" Content="Save runes" Style="{StaticResource PrimaryButton}" Margin="0,8,0,0" Click="SaveRunes_Click"/>
                                     <TextBlock x:Name="RuneStatusText" Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,10,0,0"/>
+                                    <StackPanel x:Name="StatsLinks" Margin="0,14,0,-8" Visibility="Collapsed">
+                                        <Button x:Name="ShyvLink" Style="{StaticResource LinkButton}" Click="Shyv_Click" Margin="0,0,0,8">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path Style="{StaticResource Icon}" Width="15" Height="15" Data="{StaticResource IconStats}" Margin="0,0,8,0"/>
+                                                <TextBlock Text="shyv.net" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="OnetricksLink" Style="{StaticResource LinkButton}" Click="Onetricks_Click" Margin="0,0,0,8">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path Style="{StaticResource Icon}" Width="15" Height="15" Data="{StaticResource IconCrown}" Margin="0,0,8,0"/>
+                                                <TextBlock Text="onetricks.gg" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -592,6 +608,13 @@
             <Button Style="{StaticResource WindowButton}" Tag="{StaticResource IconMinimize}" ToolTip="Minimize" Click="Minimize_Click"/>
             <Button Style="{StaticResource WindowButton}" Tag="{StaticResource IconClose}" ToolTip="Close" Background="{StaticResource DangerBrush}" Click="Close_Click"/>
         </StackPanel>
+
+        <Popup x:Name="RecommendedPopup" StaysOpen="False" Placement="Right" HorizontalOffset="8" AllowsTransparency="True"
+               PlacementTarget="{Binding ElementName=RecommendedButton}">
+            <Border Style="{StaticResource PopupBorder}" Padding="14,9">
+                <StackPanel x:Name="RecommendedList"/>
+            </Border>
+        </Popup>
 
         <Popup x:Name="SpellPopup" StaysOpen="False" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True">
             <Border Style="{StaticResource PopupBorder}">
