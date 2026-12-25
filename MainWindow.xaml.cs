@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace LolWpfApp;
@@ -25,6 +26,9 @@ public partial class MainWindow : Window
     private List<ChampionRunes> _presets = [];
     private AppSettings _settings = new();
 
+    private readonly ListReorder _reorder;
+    private ObservableCollection<ChampionInfo>? _addTarget; // lista, dla której "+" otworzył wybór championa
+
     private readonly List<RoleLists> _roles =
     [
         new() { Key = "TOP", Title = "TOP" },
@@ -37,9 +41,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        VersionText.Text = "v" + Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
+        VersionText.Text = "Version " + Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
         RolesView.ItemsSource = _roles;
+        _reorder = new ListReorder(DragLayer, (DataTemplate)FindResource("DraftGhost"), SaveDraft);
         DraftPicker.SelectedChanged += (_, _) => UpdateDraftHint();
+        DraftPicker.Picked += DraftPicker_Picked;
+        DraftPicker.Closed += (_, _) => { _addTarget = null; UpdateDraftHint(); };
         RunePicker.SelectedChanged += RunePicker_SelectedChanged;
 
         LoadSavedData();
@@ -187,9 +194,17 @@ public partial class MainWindow : Window
             rarities[id.GetInt32()] = rarity;
 
             bool isBase = skin.TryGetProperty("isBase", out var b) && b.ValueKind == JsonValueKind.True;
-            if (!isBase) catalog[id.GetInt32()] = new SkinItem { Name = name.GetString() ?? "", Rarity = rarity };
+            if (!isBase) catalog[id.GetInt32()] = new SkinItem
+            {
+                Name = name.GetString() ?? "",
+                Rarity = rarity,
+                SplashPath = Text(skin, "uncenteredSplashPath") is { Length: > 0 } full ? full : Text(skin, "splashPath"),
+            };
         }
         _skinRarity = rarities;
+
+        static string Text(JsonElement e, string property) =>
+            e.TryGetProperty(property, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString()! : "";
 
         var list = owned.RootElement.EnumerateArray()
             .Select(item => item.GetProperty("itemId").GetInt32())
@@ -259,51 +274,126 @@ public partial class MainWindow : Window
         SkinValueText.Text = $"{visible.Sum(s => s.RpPrice):N0} RP";
     }
 
+    // ===== Podgląd splasha =====
+
+    private void SkinsList_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (ItemsControl.ContainerFromElement(SkinsList, (DependencyObject)e.OriginalSource) is ListViewItem { Content: SkinItem skin })
+            _ = ShowSkinAsync(skin);
+    }
+
+    private void SkinsList_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || SkinsList.SelectedItem is not SkinItem skin) return;
+        _ = ShowSkinAsync(skin);
+        e.Handled = true;
+    }
+
+    private async Task ShowSkinAsync(SkinItem skin)
+    {
+        SkinsList.SelectedItem = skin;
+        SkinsList.ScrollIntoView(skin);
+        SkinPreviewInfo.DataContext = skin;
+        SkinPreviewImage.Source = null;
+        SkinPreviewStatus.Text = "Loading…";
+        SkinPreview.Visibility = Visibility.Visible;
+
+        var splash = await _lcu.GetImageAsync(skin.SplashPath, cache: false);
+        if (SkinPreviewInfo.DataContext != skin) return; // w międzyczasie przełączono na inny
+        SkinPreviewImage.Source = splash;
+        SkinPreviewStatus.Text = splash == null ? "Splash art is not available." : "";
+    }
+
+    private void StepSkin(int step)
+    {
+        int index = SkinsList.Items.IndexOf(SkinPreviewInfo.DataContext) + step;
+        if (index >= 0 && index < SkinsList.Items.Count) _ = ShowSkinAsync((SkinItem)SkinsList.Items[index]);
+    }
+
+    private void CloseSkinPreview()
+    {
+        SkinPreview.Visibility = Visibility.Collapsed;
+        SkinPreviewInfo.DataContext = SkinPreviewImage.Source = null;
+    }
+
+    private void SkinPreview_Click(object sender, MouseButtonEventArgs e) => CloseSkinPreview();
+    private void PreviousSkin_Click(object sender, RoutedEventArgs e) => StepSkin(-1);
+    private void NextSkin_Click(object sender, RoutedEventArgs e) => StepSkin(1);
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _reorder.Cancel()) e.Handled = true;
+        else if (SkinPreview.Visibility == Visibility.Visible)
+        {
+            if (e.Key is Key.Left or Key.Up) StepSkin(-1);
+            else if (e.Key is Key.Right or Key.Down) StepSkin(1);
+            else if (e.Key is Key.Escape or Key.Enter) CloseSkinPreview();
+            e.Handled = e.Key != Key.System; // Alt+F4 ma działać
+        }
+        base.OnPreviewKeyDown(e);
+    }
+
     // ===== Listy draftu =====
 
     private void UpdateDraftHint() =>
         DraftHint.Text = DraftPicker.Selected is { } champion
-            ? $"{champion.Name} selected. Press + under a role to add as pick or ban."
-            : "Choose a champion, then press + under a role. The top of each list has priority.";
+            ? $"{champion.Name} selected. Press + under a role to add."
+            : "Press + under a role to add a champion. Drag champions to set their priority.";
 
-    private void AddPick_Click(object sender, RoutedEventArgs e) => AddToRole((RoleLists)((Button)sender).DataContext, r => r.Picks);
-
-    private void AddBan_Click(object sender, RoutedEventArgs e) => AddToRole((RoleLists)((Button)sender).DataContext, r => r.Bans);
-
-    private void AddToRole(RoleLists role, Func<RoleLists, ICollection<ChampionInfo>> list)
+    private void AddPick_Click(object sender, RoutedEventArgs e)
     {
-        if (DraftPicker.Selected is not { } champion)
+        var role = (RoleLists)((Button)sender).DataContext;
+        AddChampion(role.Picks, $"{role.Title} picks");
+    }
+
+    private void AddBan_Click(object sender, RoutedEventArgs e)
+    {
+        var role = (RoleLists)((Button)sender).DataContext;
+        AddChampion(role.Bans, $"{role.Title} bans");
+    }
+
+    /// <summary>Dodaje wybranego championa, a gdy nie ma kogo dodać - otwiera listę do wyboru.</summary>
+    private void AddChampion(ObservableCollection<ChampionInfo> list, string listName)
+    {
+        if (DraftPicker.Selected is { } champion && !list.Contains(champion))
         {
-            DraftHint.Text = "Choose a champion from the search box first.";
+            list.Add(champion);
+            SaveDraft();
             return;
         }
-        if (list(role).Contains(champion)) return;
-        list(role).Add(champion);
-        SaveDraft();
+        DraftPicker.Clear();
+        DraftHint.Text = $"Choose a champion for {listName}.";
+        _addTarget = list;
+        DraftPicker.Open();
+    }
+
+    private void DraftPicker_Picked(object? sender, ChampionInfo champion)
+    {
+        if (_addTarget is not { } list) return;
+        _addTarget = null;
+        if (!list.Contains(champion))
+        {
+            list.Add(champion);
+            SaveDraft();
+        }
+        DraftPicker.Clear(); // następny "+" znów zapyta o championa
+    }
+
+    private void DraftList_Loaded(object sender, RoutedEventArgs e)
+    {
+        // Loaded wraca przy każdym powrocie na zakładkę
+        var list = (ListBox)sender;
+        list.Loaded -= DraftList_Loaded;
+        _reorder.Attach(list);
     }
 
     private void RemoveChampion_Click(object sender, RoutedEventArgs e)
     {
-        var (list, champion) = FindDraftRow((Button)sender);
-        list.Remove(champion);
-        SaveDraft();
-    }
-
-    private void MoveChampionUp_Click(object sender, RoutedEventArgs e)
-    {
-        var (list, champion) = FindDraftRow((Button)sender);
-        int index = list.IndexOf(champion);
-        if (index <= 0) return;
-        list.Move(index, index - 1);
-        SaveDraft();
-    }
-
-    private static (ObservableCollection<ChampionInfo> List, ChampionInfo Champion) FindDraftRow(Button button)
-    {
+        var button = (Button)sender;
         DependencyObject? parent = button;
         while (parent is not null and not ListBox) parent = VisualTreeHelper.GetParent(parent);
-        var list = (ObservableCollection<ChampionInfo>)((ListBox)parent!).ItemsSource;
-        return (list, (ChampionInfo)button.DataContext);
+        ((ObservableCollection<ChampionInfo>)((ListBox)parent!).ItemsSource).Remove((ChampionInfo)button.DataContext);
+        SaveDraft();
     }
 
     private void SaveDraft()

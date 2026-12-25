@@ -1,10 +1,15 @@
+using System.Globalization;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
 namespace LolWpfApp;
 
-/// <summary>Wyszukiwarka championa z podpowiedziami (mysz albo strzałki + Enter).</summary>
+/// <summary>
+/// Wybór championa: kliknięcie rozwija siatkę wszystkich postaci, a pisanie ją zawęża.
+/// Tekst jest tylko filtrem - wybór zmienia dopiero kliknięcie kafelka lub Enter.
+/// </summary>
 public partial class ChampionPicker : UserControl
 {
     private bool _updatingText;
@@ -12,79 +17,132 @@ public partial class ChampionPicker : UserControl
     public ChampionPicker() => InitializeComponent();
 
     public IReadOnlyList<ChampionInfo> Champions { get; set; } = [];
-
-    /// <summary>Wybrany champion; null, gdy wpisany tekst nie wskazuje jednoznacznie championa.</summary>
     public ChampionInfo? Selected { get; private set; }
 
     public event EventHandler? SelectedChanged;
 
+    /// <summary>Champion kliknięty na liście (także ten sam co poprzednio).</summary>
+    public event EventHandler<ChampionInfo>? Picked;
+    public event EventHandler? Closed;
+
+    /// <summary>Rozwija pełną listę i ustawia kursor w polu wyszukiwania.</summary>
+    public void Open()
+    {
+        SearchBox.Focus();
+        SearchBox.SelectAll();
+        ShowList("");
+    }
+
+    public void Clear()
+    {
+        Select(null);
+        SetText("");
+    }
+
+    private void ShowList(string text)
+    {
+        var filter = Letters(text);
+        var matches = Champions
+            .Select(c => (Champion: c, Key: Letters(c.Name)))
+            .Where(x => x.Key.Contains(filter))
+            .OrderByDescending(x => x.Key.StartsWith(filter))
+            .Select(x => x.Champion)
+            .ToList();
+
+        ChampionList.ItemsSource = matches;
+        ChampionList.SelectedItem = filter.Length == 0 ? Selected : matches.FirstOrDefault();
+        EmptyText.Text = matches.Count > 0 ? ""
+            : Champions.Count == 0 ? "Start the League client to load champions." : "No champion found.";
+        ListPopup.IsOpen = true;
+        if (ChampionList.SelectedItem != null) ChampionList.ScrollIntoView(ChampionList.SelectedItem);
+    }
+
+    /// <summary>Same litery i cyfry bez wielkości i akcentów: "Kha'Zix" -> "khazix", "Lee Sin" -> "leesin".</summary>
+    private static string Letters(string text) => string.Concat(text
+        .Normalize(NormalizationForm.FormD)
+        .Where(c => char.IsLetterOrDigit(c) && CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+        .Select(char.ToLowerInvariant));
+
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (_updatingText) return;
-
-        var text = SearchBox.Text.Trim();
-        // Zmiana tekstu unieważnia poprzedni wybór, żeby nie dodać nie tego championa
-        Select(Champions.FirstOrDefault(c => c.Name.Equals(text, StringComparison.CurrentCultureIgnoreCase)));
-        ShowSuggestions(text);
+        if (!_updatingText) ShowList(SearchBox.Text);
     }
 
-    private void ShowSuggestions(string text)
+    private void SearchBox_MouseUp(object sender, MouseButtonEventArgs e)
     {
-        var matches = Champions
-            .Where(c => c.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase))
-            .OrderByDescending(c => c.Name.StartsWith(text, StringComparison.CurrentCultureIgnoreCase))
-            .ThenBy(c => c.Name)
-            .ToList();
-        Suggestions.ItemsSource = matches;
-        Suggestions.SelectedIndex = matches.Count > 0 ? 0 : -1;
-        SuggestionsPopup.IsOpen = text.Length > 0 && matches.Count > 0;
+        if (!ListPopup.IsOpen) Open();
     }
-
-    private void SearchBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) =>
-        Dispatcher.BeginInvoke(SearchBox.SelectAll);
 
     private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (!ListPopup.IsOpen)
+        {
+            if (e.Key is not (Key.Down or Key.Enter)) return;
+            Open();
+            e.Handled = true;
+            return;
+        }
+
         switch (e.Key)
         {
-            case Key.Down when !SuggestionsPopup.IsOpen:
-                ShowSuggestions("");
-                SuggestionsPopup.IsOpen = Suggestions.HasItems;
-                break;
-            case Key.Down or Key.Up:
-                int step = e.Key == Key.Down ? 1 : -1;
-                Suggestions.SelectedIndex = Math.Clamp(Suggestions.SelectedIndex + step, 0, Suggestions.Items.Count - 1);
-                Suggestions.ScrollIntoView(Suggestions.SelectedItem);
-                break;
-            case Key.Enter when SuggestionsPopup.IsOpen:
-                Commit(Suggestions.SelectedItem as ChampionInfo);
-                break;
-            case Key.Escape when SuggestionsPopup.IsOpen:
-                SuggestionsPopup.IsOpen = false;
-                break;
-            default:
-                return;
+            case Key.Left: Move(-1); break;
+            case Key.Right: Move(1); break;
+            case Key.Up: Move(-Columns); break;
+            case Key.Down: Move(Columns); break;
+            case Key.Enter: Commit(ChampionList.SelectedItem as ChampionInfo); break;
+            case Key.Escape: ListPopup.IsOpen = false; break;
+            case Key.Tab: ListPopup.IsOpen = false; return;
+            default: return;
         }
         e.Handled = true;
     }
 
-    private void Suggestions_MouseUp(object sender, MouseButtonEventArgs e)
+    private int Columns
     {
-        if (ItemsControl.ContainerFromElement(Suggestions, (DependencyObject)e.OriginalSource) is ListBoxItem item)
+        get
+        {
+            if (ChampionList.ItemContainerGenerator.ContainerFromIndex(0) is not ListBoxItem { ActualWidth: > 0 } item
+                || System.Windows.Media.VisualTreeHelper.GetParent(item) is not WrapPanel panel) return 1;
+            return Math.Max(1, (int)(panel.ActualWidth / item.ActualWidth));
+        }
+    }
+
+    private void Move(int step)
+    {
+        int count = ChampionList.Items.Count;
+        if (count == 0) return;
+        int index = ChampionList.SelectedIndex;
+        ChampionList.SelectedIndex = index < 0 ? 0 : Math.Clamp(index + step, 0, count - 1);
+        ChampionList.ScrollIntoView(ChampionList.SelectedItem);
+    }
+
+    private void ChampionList_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (ItemsControl.ContainerFromElement(ChampionList, (DependencyObject)e.OriginalSource) is ListBoxItem item)
             Commit(item.DataContext as ChampionInfo);
     }
 
     private void Commit(ChampionInfo? champion)
     {
         if (champion == null) return;
-        SuggestionsPopup.IsOpen = false;
-
-        _updatingText = true;
-        SearchBox.Text = champion.Name;
-        SearchBox.CaretIndex = champion.Name.Length;
-        _updatingText = false;
-
         Select(champion);
+        Picked?.Invoke(this, champion);
+        ListPopup.IsOpen = false;
+    }
+
+    private void ListPopup_Closed(object? sender, EventArgs e)
+    {
+        // Pole zawsze pokazuje faktyczny wybór, a nie porzucony tekst filtra
+        SetText(Selected?.Name ?? "");
+        Closed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void SetText(string text)
+    {
+        _updatingText = true;
+        SearchBox.Text = text;
+        SearchBox.CaretIndex = text.Length;
+        _updatingText = false;
     }
 
     private void Select(ChampionInfo? champion)

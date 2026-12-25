@@ -99,9 +99,10 @@ public sealed class LcuClient
         return response.IsSuccessStatusCode;
     }
 
-    /// <summary>Obrazek z klienta gry (z pamięcią podręczną) albo null.</summary>
-    public async Task<BitmapImage?> GetImageAsync(string path)
+    /// <summary>Obrazek z klienta gry albo null. Dużych grafik (splashy) nie warto trzymać w pamięci.</summary>
+    public async Task<BitmapImage?> GetImageAsync(string path, bool cache = true)
     {
+        if (path.Length == 0) return null;
         path = path.ToLowerInvariant();
         if (_imageCache.TryGetValue(path, out var cached)) return cached;
         try
@@ -115,7 +116,8 @@ public sealed class LcuClient
             image.CacheOption = BitmapCacheOption.OnLoad;
             image.EndInit();
             image.Freeze();
-            return _imageCache[path] = image;
+            if (cache) _imageCache[path] = image;
+            return image;
         }
         catch (Exception ex)
         {

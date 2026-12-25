@@ -43,6 +43,7 @@ public class SkinItem
 {
     public string Name { get; init; } = "";
     public string Rarity { get; init; } = Rarities.Unknown;
+    public string SplashPath { get; init; } = "";
     public int RarityRank => Rarities.Rank(Rarity);
     public int RpPrice => Rarities.Price(Rarity);
     public string RpPriceDisplay => RpPrice > 0 ? RpPrice.ToString("N0") : "-";

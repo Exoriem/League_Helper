@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -10,14 +10,14 @@ namespace LolWpfApp;
 /// <summary>Edytor run i czarów.</summary>
 public partial class MainWindow
 {
-    // id ścieżki -> (nazwa, plik ikony w kliencie)
-    private static readonly (int Id, string Name, string Icon)[] Paths =
+    // id ścieżki -> (nazwa, plik ikony w kliencie, kolor jak w grze)
+    private static readonly (int Id, string Name, string Icon, string Color)[] Paths =
     [
-        (8000, "Precision", "7201_precision"),
-        (8100, "Domination", "7200_domination"),
-        (8200, "Sorcery", "7202_sorcery"),
-        (8400, "Resolve", "7204_resolve"),
-        (8300, "Inspiration", "7203_whimsy"),
+        (8000, "Precision", "7201_precision", "#C8AA6E"),
+        (8100, "Domination", "7200_domination", "#D44242"),
+        (8200, "Sorcery", "7202_sorcery", "#9FAAFC"),
+        (8400, "Resolve", "7204_resolve", "#A1D586"),
+        (8300, "Inspiration", "7203_whimsy", "#49AAB9"),
     ];
 
     private static readonly Dictionary<int, (string Name, string Icon)> Shards = new()
@@ -54,30 +54,33 @@ public partial class MainWindow
 
     private void BuildRuneSelectors()
     {
-        foreach (var (id, name, _) in Paths)
+        foreach (var path in Paths)
         {
-            PrimaryPathSelector.Children.Add(CreateRuneButton(id, name, 40, () => SelectPath(id, isPrimary: true)));
-            SecondaryPathSelector.Children.Add(CreateRuneButton(id, name, 40, () => SelectPath(id, isPrimary: false)));
+            PrimaryPathSelector.Children.Add(CreateRuneButton(path.Id, path.Name, 38, "PathButton", () => SelectPath(path.Id, isPrimary: true)));
+            SecondaryPathSelector.Children.Add(CreateRuneButton(path.Id, path.Name, 38, "PathButton", () => SelectPath(path.Id, isPrimary: false)));
         }
         for (int i = 0; i < ShardRowIds.Length; i++)
         {
             int slot = 6 + i;
             foreach (int id in ShardRowIds[i])
-                ShardRows[i].Children.Add(CreateRuneButton(id, Shards[id].Name, 34, () => _selectedPerks[slot] = id));
+            {
+                var button = CreateRuneButton(id, Shards[id].Name, 32, "RuneButton", () => _selectedPerks[slot] = id);
+                button.Margin = new Thickness(17, 0, 17, 0);
+                ShardRows[i].Children.Add(button);
+            }
         }
         RefreshRuneUI();
     }
 
-    private ToggleButton CreateRuneButton(int id, string name, double size, Action select)
+    private RuneButton CreateRuneButton(int id, string name, double size, string style, Action select)
     {
-        var button = new ToggleButton
+        var button = new RuneButton
         {
-            Tag = id,
+            Id = id,
             Width = size,
             Height = size,
             ToolTip = name,
-            Style = (Style)FindResource("RuneButton"),
-            Content = new Image(),
+            Style = (Style)FindResource(style),
         };
         button.Click += (_, _) =>
         {
@@ -88,8 +91,7 @@ public partial class MainWindow
         return button;
     }
 
-    private static async Task LoadIconAsync(ToggleButton button, Task<BitmapImage?> load) =>
-        ((Image)button.Content).Source = await load;
+    private static async Task LoadIconAsync(RuneButton button, Task<BitmapImage?> load) => button.Icon = await load;
 
     private async Task<bool> LoadRuneDataAsync()
     {
@@ -128,19 +130,19 @@ public partial class MainWindow
     private void LoadStaticRuneIcons()
     {
         var icons = Paths.ToDictionary(p => p.Id, p => p.Icon);
-        foreach (var button in PrimaryPathSelector.Children.OfType<ToggleButton>()
-                     .Concat(SecondaryPathSelector.Children.OfType<ToggleButton>()))
-            _ = LoadIconAsync(button, _lcu.GetImageAsync($"/lol-game-data/assets/v1/perk-images/styles/{icons[(int)button.Tag]}.png"));
+        foreach (var button in PrimaryPathSelector.Children.OfType<RuneButton>()
+                     .Concat(SecondaryPathSelector.Children.OfType<RuneButton>()))
+            _ = LoadIconAsync(button, _lcu.GetImageAsync($"/lol-game-data/assets/v1/perk-images/styles/{icons[button.Id]}.png"));
 
-        foreach (var button in ShardRows.SelectMany(r => r.Children.OfType<ToggleButton>()))
+        foreach (var button in ShardRows.SelectMany(r => r.Children.OfType<RuneButton>()))
             _ = LoadShardIconAsync(button);
     }
 
-    private async Task LoadShardIconAsync(ToggleButton button)
+    private async Task LoadShardIconAsync(RuneButton button)
     {
-        string file = $"perk-images/statmods/statmods{Shards[(int)button.Tag].Icon}.png";
-        ((Image)button.Content).Source = (ImageSource?)await _lcu.GetImageAsync("/lol-game-data/assets/v1/" + file)
-                                         ?? new BitmapImage(new Uri(CommunityDragonAssets + file));
+        string file = $"perk-images/statmods/statmods{Shards[button.Id].Icon}.png";
+        button.Icon = await _lcu.GetImageAsync("/lol-game-data/assets/v1/" + file)
+                      ?? new BitmapImage(new Uri(CommunityDragonAssets + file));
     }
 
     private void RebuildRuneTrees()
@@ -162,14 +164,18 @@ public partial class MainWindow
             int slot = isPrimary ? i : i + 1; // poboczne drzewko nie ma run kluczowych
             if (slot >= style.Slots.Count) break;
 
+            // Niektóre rzędy mają 4 runy i muszą zmieścić się w tej samej szerokości
+            bool crowded = style.Slots[slot].Count > 3;
+            double size = slot > 0 ? 50 : crowded ? 54 : 70;
             foreach (int perkId in style.Slots[slot])
             {
                 if (!_perks.TryGetValue(perkId, out var perk)) continue;
-                var button = CreateRuneButton(perkId, perk.Name, slot == 0 ? 56 : 42, () =>
+                var button = CreateRuneButton(perkId, perk.Name, size, slot == 0 ? "KeystoneButton" : "RuneButton", () =>
                 {
                     if (isPrimary) _selectedPerks[slot] = perkId;
                     else SelectSecondaryPerk(style, perkId, slot);
                 });
+                button.Margin = new Thickness(slot == 0 ? 2 : crowded ? 3 : 9, 0, slot == 0 ? 2 : crowded ? 3 : 9, 0);
                 rows[i].Children.Add(button);
                 _ = LoadIconAsync(button, _lcu.GetImageAsync(perk.IconPath));
             }
@@ -213,20 +219,48 @@ public partial class MainWindow
 
     private void RefreshRuneUI()
     {
-        static void Mark(Panel panel, Func<int, bool> isSelected)
+        foreach (var button in PrimaryPathSelector.Children.OfType<RuneButton>())
+            button.IsChecked = button.Id == _primaryStyle;
+        foreach (var button in SecondaryPathSelector.Children.OfType<RuneButton>())
         {
-            foreach (var button in panel.Children.OfType<ToggleButton>())
-                button.IsChecked = isSelected((int)button.Tag);
+            button.IsChecked = button.Id == _secondaryStyle;
+            button.Visibility = button.Id == _primaryStyle ? Visibility.Collapsed : Visibility.Visible;
         }
+        ShowPath(PrimaryTree, PrimaryPathName, PrimaryEmblem, PrimaryPathSelector, _primaryStyle, "Primary path");
+        ShowPath(SecondaryTree, SecondaryPathName, SecondaryEmblem, SecondaryPathSelector, _secondaryStyle, "Secondary path");
 
-        Mark(PrimaryPathSelector, id => id == _primaryStyle);
-        Mark(SecondaryPathSelector, id => id == _secondaryStyle);
-        foreach (var button in SecondaryPathSelector.Children.OfType<ToggleButton>())
-            button.IsEnabled = (int)button.Tag != _primaryStyle;
+        CheckBox[] primaryNodes = [PrimaryNode0, PrimaryNode1, PrimaryNode2, PrimaryNode3];
+        for (int i = 0; i < 4; i++) primaryNodes[i].IsChecked = MarkRow(PrimaryRows[i], _selectedPerks[i]);
 
-        for (int i = 0; i < 4; i++) Mark(PrimaryRows[i], id => id == _selectedPerks[i]);
-        foreach (var row in SecondaryRows) Mark(row, id => id == _selectedPerks[4] || id == _selectedPerks[5]);
-        for (int i = 0; i < 3; i++) Mark(ShardRows[i], id => id == _selectedPerks[6 + i]);
+        // Po wybraniu dwóch run pobocznych szarzeje też trzeci rząd
+        bool secondaryDone = _selectedPerks[4] != 0 && _selectedPerks[5] != 0;
+        foreach (var row in SecondaryRows) MarkRow(row, _selectedPerks[4], _selectedPerks[5], secondaryDone);
+        SecondaryNode0.IsChecked = _selectedPerks[4] != 0 || _selectedPerks[5] != 0;
+        SecondaryNode1.IsChecked = secondaryDone;
+
+        CheckBox[] shardNodes = [ShardNode0, ShardNode1, ShardNode2];
+        for (int i = 0; i < 3; i++) shardNodes[i].IsChecked = MarkRow(ShardRows[i], _selectedPerks[6 + i]);
+    }
+
+    /// <summary>Zaznacza wybraną runę i wyszarza resztę rzędu. Zwraca, czy w rzędzie jest wybór.</summary>
+    private static bool MarkRow(Panel row, int selected, int otherSelected = 0, bool dimAll = false)
+    {
+        var buttons = row.Children.OfType<RuneButton>().ToList();
+        foreach (var button in buttons) button.IsChecked = button.Id == selected || button.Id == otherSelected;
+        bool any = buttons.Any(b => b.IsChecked == true);
+        foreach (var button in buttons) button.IsDimmed = button.IsChecked != true && (any || dimAll);
+        return any;
+    }
+
+    private static void ShowPath(FrameworkElement tree, TextBlock title, Image emblem, Panel selector, int styleId, string placeholder)
+    {
+        var path = Paths.FirstOrDefault(p => p.Id == styleId);
+        tree.Resources["PathBrush"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(path.Color ?? "#4A5561"));
+        title.Text = path.Name ?? placeholder;
+        // Bindowanie, bo ikony dochodzą z klienta z opóźnieniem
+        var button = selector.Children.OfType<RuneButton>().FirstOrDefault(b => b.Id == styleId);
+        if (button == null) emblem.Source = null;
+        else emblem.SetBinding(Image.SourceProperty, new Binding(nameof(RuneButton.Icon)) { Source = button });
     }
 
     private void UpdateRuneEditorState()
@@ -278,7 +312,7 @@ public partial class MainWindow
             if (doc?.RootElement.GetProperty("alias").GetString() is not { } alias) return;
 
             var splash = await _lcu.GetImageAsync(
-                $"/lol-game-data/assets/assets/characters/{alias}/skins/base/images/{alias}_splash_uncentered_0.jpg");
+                $"/lol-game-data/assets/assets/characters/{alias}/skins/base/images/{alias}_splash_uncentered_0.jpg", cache: false);
             var icon = await _lcu.GetImageAsync($"/lol-game-data/assets/v1/champion-icons/{champion.Id}.png");
             if (RunePicker.Selected != champion) return; // w międzyczasie wybrano kogoś innego
             ChampionSplash.Source = splash;
@@ -298,8 +332,7 @@ public partial class MainWindow
         foreach (int id in SpellIds)
         {
             if (!_spells.TryGetValue(id, out var spell)) continue;
-            var button = CreateRuneButton(id, spell.Name, 44, () => SetSpell(id));
-            button.Style = (Style)FindResource("SpellOption");
+            var button = CreateRuneButton(id, spell.Name, 44, "SpellOption", () => SetSpell(id));
             button.IsChecked = id == (_editingSpellD ? _spellD : _spellF);
             SpellSelectorGrid.Children.Add(button);
             _ = LoadIconAsync(button, _lcu.GetImageAsync(spell.IconPath));

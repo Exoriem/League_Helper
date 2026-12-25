@@ -14,9 +14,9 @@
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
-        <!-- Wiersz championa na liście roli: numer, ikona, nazwa, przyciski po najechaniu -->
+        <!-- Wiersz championa na liście roli; przeciąganie obsługuje ListReorder -->
         <DataTemplate x:Key="DraftRow" DataType="{x:Type local:ChampionInfo}">
-            <Grid x:Name="Row" Background="Transparent" Height="26" ToolTip="{Binding Name}">
+            <Grid Background="Transparent" Height="26" ToolTip="{Binding Name}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition/>
@@ -26,14 +26,9 @@
                     <Image Source="{Binding Icon}"/>
                 </Border>
                 <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="8,0,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <Ellipse x:Name="NoRunes" Grid.Column="2" Width="7" Height="7" Margin="0,0,4,0"
-                         Fill="{StaticResource DangerBrush}" Visibility="Collapsed"/>
-                <StackPanel x:Name="Actions" Grid.Column="2" Orientation="Horizontal" Visibility="Collapsed">
-                    <Button Style="{StaticResource IconButton}" Tag="{StaticResource IconUp}" ToolTip="Move up"
-                            Background="{StaticResource LineBrush}" Click="MoveChampionUp_Click"/>
-                    <Button Style="{StaticResource IconButton}" Tag="{StaticResource IconClose}" ToolTip="Remove"
-                            Background="{StaticResource DangerBrush}" Click="RemoveChampion_Click"/>
-                </StackPanel>
+                <Ellipse x:Name="NoRunes" Grid.Column="2" Width="7" Height="7" Fill="{StaticResource DangerBrush}" Visibility="Collapsed"/>
+                <Button x:Name="Remove" Grid.Column="2" Style="{StaticResource IconButton}" Tag="{StaticResource IconClose}" ToolTip="Remove"
+                        Background="{StaticResource DangerBrush}" Opacity="0" Click="RemoveChampion_Click"/>
             </Grid>
             <DataTemplate.Triggers>
                 <!-- Tag listy = "Picks": tylko tam brak run ma znaczenie -->
@@ -46,14 +41,31 @@
                 </MultiDataTrigger>
                 <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                     <Setter TargetName="NoRunes" Property="Visibility" Value="Collapsed"/>
-                    <Setter TargetName="Actions" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Remove" Property="Opacity" Value="1"/>
                 </DataTrigger>
-                <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                <Trigger SourceName="Remove" Property="IsKeyboardFocused" Value="True">
                     <Setter TargetName="NoRunes" Property="Visibility" Value="Collapsed"/>
-                    <Setter TargetName="Actions" Property="Visibility" Value="Visible"/>
-                </DataTrigger>
+                    <Setter TargetName="Remove" Property="Opacity" Value="1"/>
+                </Trigger>
             </DataTemplate.Triggers>
         </DataTemplate>
+
+        <!-- Wiersz lecący za myszką -->
+        <DataTemplate x:Key="DraftGhost" DataType="{x:Type local:ChampionInfo}">
+            <Border Background="{StaticResource HoverBrush}" BorderBrush="{StaticResource GoldBrush}" BorderThickness="1" CornerRadius="4" Padding="3,1">
+                <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="5" Opacity="0.6"/></Border.Effect>
+                <StackPanel Orientation="Horizontal">
+                    <Image Source="{Binding Icon}" Width="24" Height="24"/>
+                    <TextBlock Text="{Binding Name}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextBrush}"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <Style x:Key="DraftItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="SizeAll"/>
+        </Style>
 
         <DataTemplate x:Key="RoleColumn" DataType="{x:Type local:RoleLists}">
             <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,10,0">
@@ -69,31 +81,21 @@
 
                     <DockPanel Grid.Row="1" Margin="4,0,0,4">
                         <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="{StaticResource IconPlus}"
-                                Foreground="{StaticResource OnBrush}" ToolTip="Add selected champion to picks" Click="AddPick_Click"/>
+                                Foreground="{StaticResource OnBrush}" ToolTip="Add a champion to picks" Click="AddPick_Click"/>
                         <TextBlock Text="Picks" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
                     </DockPanel>
-                    <ListBox Grid.Row="2" Tag="Picks" ItemsSource="{Binding Picks}" ItemTemplate="{StaticResource DraftRow}" Focusable="False">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                                <Setter Property="Padding" Value="4,2"/>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                    </ListBox>
+                    <ListBox Grid.Row="2" Tag="Picks" ItemsSource="{Binding Picks}" ItemTemplate="{StaticResource DraftRow}" Focusable="False"
+                             ItemContainerStyle="{StaticResource DraftItem}" Loaded="DraftList_Loaded"/>
 
                     <Border Grid.Row="3" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,6,0,4" Padding="4,6,0,0">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="{StaticResource IconPlus}"
-                                    Foreground="{StaticResource DangerTextBrush}" ToolTip="Add selected champion to bans" Click="AddBan_Click"/>
+                                    Foreground="{StaticResource DangerTextBrush}" ToolTip="Add a champion to bans" Click="AddBan_Click"/>
                             <TextBlock Text="Bans" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
                         </DockPanel>
                     </Border>
-                    <ListBox Grid.Row="4" Tag="Bans" ItemsSource="{Binding Bans}" ItemTemplate="{StaticResource DraftRow}" Focusable="False">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                                <Setter Property="Padding" Value="4,2"/>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                    </ListBox>
+                    <ListBox Grid.Row="4" Tag="Bans" ItemsSource="{Binding Bans}" ItemTemplate="{StaticResource DraftRow}" Focusable="False"
+                             ItemContainerStyle="{StaticResource DraftItem}" Loaded="DraftList_Loaded"/>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -130,7 +132,11 @@
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
                         <Border Background="{StaticResource SidebarBrush}" Padding="12,64,12,0">
-                            <StackPanel IsItemsHost="True"/>
+                            <DockPanel>
+                                <!-- Miejsce na panel stanu, który leży nad zakładkami -->
+                                <Border DockPanel.Dock="Bottom" Height="{Binding ActualHeight, ElementName=StatusPanel}" Margin="0,0,0,8"/>
+                                <DockPanel IsItemsHost="True" LastChildFill="False"/>
+                            </DockPanel>
                         </Border>
                         <ContentPresenter Grid.Column="1" ContentSource="SelectedContent" Margin="24,44,24,20"/>
                     </Grid>
@@ -138,7 +144,7 @@
             </TabControl.Template>
 
             <!-- ===== DRAFT ===== -->
-            <TabItem Header="Auto draft" Tag="{StaticResource IconDraft}">
+            <TabItem DockPanel.Dock="Top" Header="Auto draft" Tag="{StaticResource IconDraft}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -147,7 +153,7 @@
                     </Grid.RowDefinitions>
 
                     <UniformGrid Columns="4" Margin="0,4,-10,0">
-                        <Border Style="{StaticResource Card}" Margin="0,0,10,0">
+                        <Border Style="{StaticResource AutomationCard}" Tag="{Binding IsChecked, ElementName=AutoAcceptToggle}">
                             <DockPanel>
                                 <DockPanel DockPanel.Dock="Top">
                                     <ToggleButton x:Name="AutoAcceptToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="Auto accept"/>
@@ -157,7 +163,7 @@
                                 <TextBlock Text="Accepts the match as soon as it is found." Style="{StaticResource Muted}" Margin="0,6,0,10"/>
                             </DockPanel>
                         </Border>
-                        <Border Style="{StaticResource Card}" Margin="0,0,10,0">
+                        <Border Style="{StaticResource AutomationCard}" Tag="{Binding IsChecked, ElementName=AutoDraftToggle}">
                             <DockPanel>
                                 <DockPanel DockPanel.Dock="Top">
                                     <ToggleButton x:Name="AutoDraftToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="Auto pick and ban"/>
@@ -167,7 +173,7 @@
                                 <TextBlock Text="Uses the lists below for your assigned role." Style="{StaticResource Muted}" Margin="0,6,0,10"/>
                             </DockPanel>
                         </Border>
-                        <Border Style="{StaticResource Card}" Margin="0,0,10,0">
+                        <Border Style="{StaticResource AutomationCard}" Tag="{Binding IsChecked, ElementName=AutoRunesToggle}">
                             <DockPanel>
                                 <DockPanel DockPanel.Dock="Top">
                                     <ToggleButton x:Name="AutoRunesToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" Checked="AutoRunesToggle_Checked" AutomationProperties.Name="Auto runes"/>
@@ -176,7 +182,7 @@
                                 <TextBlock Text="Sets your saved runes and spells after lock-in." Style="{StaticResource Muted}" Margin="0,6,0,10"/>
                             </DockPanel>
                         </Border>
-                        <Border Style="{StaticResource Card}" Margin="0,0,10,0">
+                        <Border Style="{StaticResource AutomationCard}" Tag="{Binding IsChecked, ElementName=AutoSkinToggle}">
                             <DockPanel>
                                 <DockPanel DockPanel.Dock="Top">
                                     <ToggleButton x:Name="AutoSkinToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" Checked="AutoSkinToggle_Checked" AutomationProperties.Name="Auto skin"/>
@@ -200,7 +206,7 @@
                         </Grid.ColumnDefinitions>
                         <local:ChampionPicker x:Name="DraftPicker"/>
                         <TextBlock x:Name="DraftHint" Grid.Column="1" Style="{StaticResource Muted}" Margin="16,0" VerticalAlignment="Center"
-                                   Text="Choose a champion, then press + under a role. The top of each list has priority."/>
+                                   Text="Press + under a role to add a champion. Drag champions to set their priority."/>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <Ellipse Width="7" Height="7" Fill="{StaticResource DangerBrush}" Margin="0,1,7,0"/>
                             <TextBlock Text="No saved runes" Style="{StaticResource Muted}"/>
@@ -218,7 +224,7 @@
             </TabItem>
 
             <!-- ===== SKINY ===== -->
-            <TabItem Header="Your skins" Tag="{StaticResource IconSkins}">
+            <TabItem DockPanel.Dock="Top" Header="Your skins" Tag="{StaticResource IconSkins}">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Margin="0,4,0,16">
                         <Grid.ColumnDefinitions>
@@ -238,7 +244,8 @@
                         </StackPanel>
                     </Grid>
                     <Border Style="{StaticResource Card}" Padding="6">
-                        <ListView x:Name="SkinsList" Background="Transparent" BorderThickness="0">
+                        <ListView x:Name="SkinsList" Background="Transparent" BorderThickness="0" SelectionMode="Single" Cursor="Hand"
+                                  PreviewMouseLeftButtonUp="SkinsList_MouseUp" PreviewKeyDown="SkinsList_PreviewKeyDown">
                             <ListView.View>
                                 <GridView AllowsColumnReorder="False">
                                     <GridViewColumn Width="430">
@@ -267,9 +274,9 @@
             </TabItem>
 
             <!-- ===== RUNY ===== -->
-            <TabItem Header="Runes editor" Tag="{StaticResource IconRunes}">
+            <TabItem DockPanel.Dock="Top" Header="Runes editor" Tag="{StaticResource IconRunes}">
                 <Grid>
-                    <Image x:Name="ChampionSplash" Stretch="UniformToFill" Opacity="0.18" IsHitTestVisible="False" Margin="-24,-44,-24,-20"
+                    <Image x:Name="ChampionSplash" Stretch="UniformToFill" Opacity="0.32" IsHitTestVisible="False" Margin="-24,-44,-24,-20"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <Grid Margin="0,4,0,0">
                         <Grid.ColumnDefinitions>
@@ -304,44 +311,108 @@
                         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
                             <Grid x:Name="RuneEditorPanel" VerticalAlignment="Top">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition/>
-                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="11*"/>
+                                    <ColumnDefinition Width="24"/>
+                                    <ColumnDefinition Width="10*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource Card}" Background="{StaticResource PanelGlassBrush}" Margin="0,0,12,0">
-                                    <StackPanel>
-                                        <TextBlock Text="Primary path" Style="{StaticResource CardTitle}" Foreground="{StaticResource GoldBrush}" Margin="4,0,0,8"/>
-                                        <StackPanel x:Name="PrimaryPathSelector" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                        <Border Height="1" Background="{StaticResource LineBrush}" Margin="4,12"/>
-                                        <StackPanel x:Name="Row0" Orientation="Horizontal" HorizontalAlignment="Center" MinHeight="72"/>
-                                        <StackPanel x:Name="Row1" Orientation="Horizontal" HorizontalAlignment="Center" MinHeight="50" Margin="0,12,0,0"/>
-                                        <StackPanel x:Name="Row2" Orientation="Horizontal" HorizontalAlignment="Center" MinHeight="50" Margin="0,12,0,0"/>
-                                        <StackPanel x:Name="Row3" Orientation="Horizontal" HorizontalAlignment="Center" MinHeight="50" Margin="0,12,0,0"/>
-                                    </StackPanel>
-                                </Border>
-                                <Grid Grid.Column="1">
+
+                                <!-- Główne drzewko -->
+                                <Grid x:Name="PrimaryTree">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="76"/>
+                                        <ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition/>
+                                        <RowDefinition Height="84"/>
+                                        <RowDefinition Height="116"/>
+                                        <RowDefinition Height="88"/>
+                                        <RowDefinition Height="88"/>
+                                        <RowDefinition Height="88"/>
                                     </Grid.RowDefinitions>
-                                    <Border Style="{StaticResource Card}" Background="{StaticResource PanelGlassBrush}">
-                                        <StackPanel>
-                                            <TextBlock Text="Secondary path" Style="{StaticResource CardTitle}" Margin="4,0,0,8"/>
-                                            <StackPanel x:Name="SecondaryPathSelector" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                            <Border Height="1" Background="{StaticResource LineBrush}" Margin="4,12"/>
-                                            <StackPanel x:Name="SecRow1" Orientation="Horizontal" HorizontalAlignment="Center" MinHeight="50"/>
-                                            <StackPanel x:Name="SecRow2" Orientation="Horizontal" HorizontalAlignment="Center" MinHeight="50" Margin="0,4,0,0"/>
-                                            <StackPanel x:Name="SecRow3" Orientation="Horizontal" HorizontalAlignment="Center" MinHeight="50" Margin="0,4,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Grid.Row="1" Style="{StaticResource Card}" Background="{StaticResource PanelGlassBrush}" Margin="0,12,0,0">
-                                        <StackPanel>
-                                            <TextBlock Text="Stats" Style="{StaticResource CardTitle}" Margin="4,0,0,6"/>
-                                            <StackPanel x:Name="ShardRow1" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                            <StackPanel x:Name="ShardRow2" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                            <StackPanel x:Name="ShardRow3" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Border>
+                                    <Rectangle Grid.RowSpan="5" Style="{StaticResource RuneLine}" Margin="0,68,0,44"/>
+                                    <Grid Width="68" Height="68" VerticalAlignment="Top">
+                                        <Ellipse Fill="#0B1218" Stroke="{DynamicResource PathBrush}" StrokeThickness="1" Opacity="0.6"/>
+                                        <Ellipse Margin="5" Stroke="{DynamicResource PathBrush}" StrokeThickness="2.5"/>
+                                        <Image x:Name="PrimaryEmblem" Margin="17"/>
+                                    </Grid>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,2,0,0">
+                                        <TextBlock x:Name="PrimaryPathName" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource PathBrush}" Margin="0,0,0,4"/>
+                                        <StackPanel x:Name="PrimaryPathSelector" Orientation="Horizontal" HorizontalAlignment="Center" Height="38"/>
+                                    </StackPanel>
+                                    <Control Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                    <CheckBox x:Name="PrimaryNode0" Grid.Row="1" Style="{StaticResource RuneNode}"/>
+                                    <StackPanel x:Name="Row0" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                    <Control Grid.Row="1" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                    <CheckBox x:Name="PrimaryNode1" Grid.Row="2" Style="{StaticResource RuneNode}"/>
+                                    <StackPanel x:Name="Row1" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                    <Control Grid.Row="2" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                    <CheckBox x:Name="PrimaryNode2" Grid.Row="3" Style="{StaticResource RuneNode}"/>
+                                    <StackPanel x:Name="Row2" Grid.Row="3" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                    <Control Grid.Row="3" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                    <CheckBox x:Name="PrimaryNode3" Grid.Row="4" Style="{StaticResource RuneNode}"/>
+                                    <StackPanel x:Name="Row3" Grid.Row="4" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
                                 </Grid>
+
+                                <StackPanel Grid.Column="2">
+                                    <!-- Poboczne drzewko: 3 rzędy, ale tylko 2 wybory -->
+                                    <Grid x:Name="SecondaryTree">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="76"/>
+                                            <ColumnDefinition/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="84"/>
+                                            <RowDefinition Height="72"/>
+                                            <RowDefinition Height="72"/>
+                                            <RowDefinition Height="72"/>
+                                        </Grid.RowDefinitions>
+                                        <Rectangle Grid.RowSpan="4" Style="{StaticResource RuneLine}" Margin="0,68,0,54"/>
+                                        <Grid Width="68" Height="68" VerticalAlignment="Top">
+                                            <Ellipse Fill="#0B1218" Stroke="{DynamicResource PathBrush}" StrokeThickness="1" Opacity="0.6"/>
+                                            <Ellipse Margin="5" Stroke="{DynamicResource PathBrush}" StrokeThickness="2.5"/>
+                                            <Image x:Name="SecondaryEmblem" Margin="17"/>
+                                        </Grid>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,2,0,0">
+                                            <TextBlock x:Name="SecondaryPathName" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource PathBrush}" Margin="0,0,0,4"/>
+                                            <StackPanel x:Name="SecondaryPathSelector" Orientation="Horizontal" HorizontalAlignment="Center" Height="38"/>
+                                        </StackPanel>
+                                        <Control Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                        <UniformGrid Grid.Row="1" Grid.RowSpan="3" Rows="2">
+                                            <CheckBox x:Name="SecondaryNode0" Style="{StaticResource RuneNode}"/>
+                                            <CheckBox x:Name="SecondaryNode1" Style="{StaticResource RuneNode}"/>
+                                        </UniformGrid>
+                                        <StackPanel x:Name="SecRow1" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                        <Control Grid.Row="1" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                        <StackPanel x:Name="SecRow2" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                        <Control Grid.Row="2" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                        <StackPanel x:Name="SecRow3" Grid.Row="3" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                </Grid>
+
+                                    <!-- Statystyki -->
+                                    <Grid x:Name="ShardTree" Margin="0,14,0,0">
+                                        <Grid.Resources>
+                                            <SolidColorBrush x:Key="PathBrush" Color="#C8AA6E"/>
+                                        </Grid.Resources>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="76"/>
+                                            <ColumnDefinition/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="50"/>
+                                            <RowDefinition Height="50"/>
+                                            <RowDefinition Height="50"/>
+                                        </Grid.RowDefinitions>
+                                        <Rectangle Grid.RowSpan="3" Style="{StaticResource RuneLine}" Margin="0,25"/>
+                                        <CheckBox x:Name="ShardNode0" Grid.Row="0" Style="{StaticResource RuneNode}"/>
+                                        <StackPanel x:Name="ShardRow1" Grid.Row="0" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                        <Control Grid.Row="0" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                        <CheckBox x:Name="ShardNode1" Grid.Row="1" Style="{StaticResource RuneNode}"/>
+                                        <StackPanel x:Name="ShardRow2" Grid.Row="1" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                        <Control Grid.Row="1" Grid.Column="1" Style="{StaticResource RuneSeparator}"/>
+                                        <CheckBox x:Name="ShardNode2" Grid.Row="2" Style="{StaticResource RuneNode}"/>
+                                        <StackPanel x:Name="ShardRow3" Grid.Row="2" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                </Grid>
+                                </StackPanel>
                             </Grid>
                         </ScrollViewer>
                     </Grid>
@@ -349,30 +420,35 @@
             </TabItem>
 
             <!-- ===== O PROGRAMIE ===== -->
-            <TabItem Header="About" Tag="{StaticResource IconAbout}">
-                <StackPanel MaxWidth="460" HorizontalAlignment="Left" Margin="0,4,0,0">
-                    <Image Source="/Resources/lolicon.png" Width="72" Height="72" HorizontalAlignment="Left"/>
-                    <TextBlock Text="League Helper" Style="{StaticResource PageTitle}" FontSize="28" Margin="0,16,0,0"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,20">
-                        <TextBlock x:Name="VersionText" Style="{StaticResource Muted}"/>
-                        <TextBlock Text="Developed by Exoriem" Style="{StaticResource Muted}" Margin="12,0,0,0"/>
-                    </StackPanel>
-                    <TextBlock TextWrapping="Wrap" LineHeight="22" Foreground="{StaticResource TextBrush}"
-                               Text="Accepts matches, bans and picks from your lists, sets runes and summoner spells from presets, chooses a skin and shows the estimated value of your skin collection."/>
-                    <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
-                        <Button Style="{StaticResource PrimaryButton}" Click="OpenCoffee_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <Image Source="/Resources/coffee.png" Width="24" Height="24" Margin="0,0,8,0"/>
-                                <TextBlock Text="Buy me a coffee" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Style="{StaticResource ButtonBase}" Click="OpenGithub_Click" Margin="10,0,0,0">
-                            <StackPanel Orientation="Horizontal">
-                                <Image Source="/Resources/github-white.png" Width="20" Height="20" Margin="0,0,8,0"/>
-                                <TextBlock Text="GitHub" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
+            <TabItem DockPanel.Dock="Bottom" Header="About" Tag="{StaticResource IconAbout}">
+                <StackPanel Width="560" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Image Source="/Resources/lolicon.png" Width="84" Height="84"/>
+                    <TextBlock Text="League Helper" Style="{StaticResource PageTitle}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+                    <TextBlock x:Name="VersionText" Style="{StaticResource Muted}" FontSize="13" HorizontalAlignment="Center" Margin="0,4,0,18"/>
+                    <TextBlock TextWrapping="Wrap" TextAlignment="Center" LineHeight="22" Foreground="{StaticResource TextBrush}"
+                               Text="Companion app for League of Legends: auto accept, picks and bans from your own lists, runes and summoner spells from saved presets, automatic skin choice and the estimated value of your skin collection."/>
+                    <Border Background="{StaticResource PanelBrush}" CornerRadius="8" Padding="20,16" Margin="0,20,0,0">
+                        <StackPanel>
+                            <TextBlock HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}">
+                                <Run Text="Created by"/>
+                                <Run Text="Exoriem" FontWeight="Bold" Foreground="{StaticResource TextBrush}"/>
+                            </TextBlock>
+                            <Button Style="{StaticResource LinkButton}" Click="OpenGithub_Click" Margin="0,12,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Source="/Resources/github-white.png" Width="18" Height="18" Margin="0,0,8,0"/>
+                                    <TextBlock Text="https://github.com/Exoriem" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource LinkButton}" Click="OpenCoffee_Click" Margin="0,8,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Source="/Resources/coffee.png" Width="20" Height="20" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Buy me a coffee" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,18,0,0"
+                               Text="Built with .NET and WPF. Independent project, not affiliated with Riot Games."/>
                 </StackPanel>
             </TabItem>
         </TabControl>
@@ -384,8 +460,8 @@
         </StackPanel>
 
         <!-- Stan połączenia i ostatnia akcja -->
-        <StackPanel HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="186" Margin="12,0,0,16">
-            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="8,12,0,0">
+        <StackPanel x:Name="StatusPanel" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="186" Margin="12,0,0,0">
+            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="8,12,0,16">
                 <StackPanel>
                     <StackPanel x:Name="ActivityPanel" Margin="0,0,0,14" Visibility="Collapsed">
                         <TextBlock x:Name="ActivityTime" Style="{StaticResource Muted}" FontSize="11"/>
@@ -401,6 +477,31 @@
                 </StackPanel>
             </Border>
         </StackPanel>
+
+        <!-- Podgląd splasha skina -->
+        <Grid x:Name="SkinPreview" Background="#E6060A0F" Visibility="Collapsed" MouseLeftButtonUp="SkinPreview_Click" Cursor="Hand">
+            <Border MaxWidth="1215" Margin="76,52,76,40" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border MinWidth="480" MinHeight="270" Background="{StaticResource PanelBrush}">
+                        <Image x:Name="SkinPreviewImage"/>
+                    </Border>
+                    <TextBlock x:Name="SkinPreviewStatus" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <StackPanel x:Name="SkinPreviewInfo" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource PageTitle}"/>
+                        <TextBlock Text="{Binding Rarity}" Style="{StaticResource RarityText}" FontSize="14" Margin="16,0,0,2" VerticalAlignment="Bottom"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Button Style="{StaticResource IconButton}" Tag="{StaticResource IconPrevious}" Width="44" Height="64" Margin="16,0" HorizontalAlignment="Left" ToolTip="Previous skin" Click="PreviousSkin_Click"/>
+            <Button Style="{StaticResource IconButton}" Tag="{StaticResource IconNext}" Width="44" Height="64" Margin="16,0" HorizontalAlignment="Right" ToolTip="Next skin" Click="NextSkin_Click"/>
+        </Grid>
+
+        <!-- Warstwa dla przeciąganego championa -->
+        <Canvas x:Name="DragLayer" IsHitTestVisible="False"/>
 
         <!-- Przyciski okna -->
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0">

@@ -4,21 +4,37 @@
     <Grid>
         <TextBox x:Name="SearchBox" Style="{StaticResource SearchTextBox}" Tag="Search champion…"
                  TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown"
-                 GotKeyboardFocus="SearchBox_GotKeyboardFocus"/>
-        <Popup x:Name="SuggestionsPopup" StaysOpen="False" Placement="Bottom" VerticalOffset="4"
+                 PreviewMouseLeftButtonUp="SearchBox_MouseUp"/>
+        <Popup x:Name="ListPopup" StaysOpen="False" Placement="Bottom" VerticalOffset="4" Closed="ListPopup_Closed"
                PlacementTarget="{Binding ElementName=SearchBox}" AllowsTransparency="True">
-            <Border Style="{StaticResource PopupBorder}" Width="{Binding ActualWidth, ElementName=SearchBox}">
-                <ListBox x:Name="Suggestions" MaxHeight="260" Focusable="False"
-                         PreviewMouseLeftButtonUp="Suggestions_MouseUp">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
-                                <Image Source="{Binding Icon}" Width="24" Height="24" Margin="0,0,10,0"/>
-                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+            <Border Style="{StaticResource PopupBorder}" Width="586" MinHeight="110" MaxHeight="400" Padding="8,8,4,8">
+                <Grid>
+                    <ListBox x:Name="ChampionList" Focusable="False" PreviewMouseLeftButtonUp="ChampionList_MouseUp">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                <Setter Property="Padding" Value="4,8,4,6"/>
+                                <Setter Property="Focusable" Value="False"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Width="72" Background="Transparent" ToolTip="{Binding Name}">
+                                    <Border Width="52" Height="52" Background="{StaticResource HoverBrush}">
+                                        <Image Source="{Binding Icon}"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding Name}" FontSize="11" Margin="0,5,0,0" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock x:Name="EmptyText" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
             </Border>
         </Popup>
     </Grid>
