@@ -482,7 +482,10 @@
                 <StackPanel Width="560" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Image Source="/Resources/lolicon.png" Width="84" Height="84"/>
                     <TextBlock Text="League Helper" Style="{StaticResource PageTitle}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
-                    <TextBlock x:Name="VersionText" Style="{StaticResource Muted}" FontSize="13" HorizontalAlignment="Center" Margin="0,4,0,18"/>
+                    <TextBlock x:Name="VersionText" Style="{StaticResource Muted}" FontSize="13" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                    <Button x:Name="UpdateButton" Style="{StaticResource LinkButton}" Margin="0,4,0,18" Click="Update_Click">
+                        <TextBlock x:Name="UpdateText" Text="Check for updates"/>
+                    </Button>
                     <TextBlock TextWrapping="Wrap" TextAlignment="Center" LineHeight="22" Foreground="{StaticResource TextBrush}"
                                Text="Companion app for League of Legends: auto accept, picks and bans from your own lists, runes and summoner spells from saved presets, automatic skin choice and the estimated value of your skin collection."/>
                     <Border Background="{StaticResource PanelBrush}" CornerRadius="8" Padding="20,16" Margin="0,20,0,0">

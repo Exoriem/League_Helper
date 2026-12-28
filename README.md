@@ -61,7 +61,7 @@ You don't need to install .NET, it is included in the app.
 
 ### Download
 
-Download `League.Helper.exe` from the [latest release](https://github.com/Exoriem/League_Helper/releases/latest) and run it. There is no installer.
+Download `League.Helper.exe` from the [latest release](https://github.com/Exoriem/League_Helper/releases/latest) and run it. There is no installer. To see if a newer version is out, use **Check for updates** in the **About** tab.
 
 The app is not code-signed, so Windows SmartScreen may show a warning the first time you run it.
 
@@ -80,7 +80,7 @@ League Helper talks to the League client through the client's local API (LCU), t
 
 It works only with the client. It does not read or change the game's memory or files, and it never asks for your Riot account password.
 
-Your data stays on your computer. The app has no server of its own; it only downloads images or skin data from [CommunityDragon](https://www.communitydragon.org) when the client doesn't provide them.
+Your data stays on your computer. The app has no server of its own; it downloads images or skin data from [CommunityDragon](https://www.communitydragon.org) when the client doesn't provide them, and asks GitHub for the latest version when you check for updates.
 
 ### Where your data is stored
 

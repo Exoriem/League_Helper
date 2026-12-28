@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Net.Http;
-using System.Reflection;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -41,7 +40,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        VersionText.Text = "Version " + Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
+        VersionText.Text = "Version " + UpdateChecker.Current;
         RolesView.ItemsSource = _roles;
         DataFolderText.Text = AppStorage.Folder;
         _drag = new ChampionDrag(DragLayer, (DataTemplate)FindResource("DraftGhost"), SaveDraft);
@@ -459,6 +458,34 @@ public partial class MainWindow : Window
     private void HideToTray_Click(object sender, RoutedEventArgs e) => Hide();
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private bool _updateAvailable;
+
+    private async void Update_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateAvailable)
+        {
+            OpenUrl(UpdateChecker.ReleasePage);
+            return;
+        }
+
+        UpdateButton.IsHitTestVisible = false;
+        UpdateText.Text = "Checking…";
+        try
+        {
+            var newer = await UpdateChecker.FindNewerAsync();
+            _updateAvailable = newer != null;
+            UpdateText.Text = newer != null ? $"Update available: {newer}" : "You're using the latest version";
+            if (newer != null) UpdateButton.ToolTip = UpdateChecker.ReleasePage;
+            else UpdateButton.IsEnabled = false; // zostaje sam napis
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Update check: {ex}");
+            UpdateText.Text = "Could not check for updates. Try again";
+        }
+        UpdateButton.IsHitTestVisible = true;
+    }
 
     private void OpenGithub_Click(object sender, RoutedEventArgs e) => OpenUrl("https://github.com/exoriem");
     private static void OpenUrl(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });

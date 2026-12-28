@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0
+
+- Check for updates in the About tab
+
+Download `League.Helper.exe` below and run it. You don't need to install .NET.
+
 ## 2.3.2
 
 A full redesign of the app, with many fixes.
