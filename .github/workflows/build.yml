@@ -22,3 +22,34 @@ jobs:
           name: League-Helper
           path: out/*.exe
           if-no-files-found: error
+
+  # Publishes a release when the version in the .csproj doesn't have one yet
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    concurrency: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: League-Helper
+          path: out
+      - run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "League Helper.csproj")
+          test -n "$version"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already released"
+            exit 0
+          fi
+          # Section of CHANGELOG.md for this version
+          awk -v heading="## $version" '$0 == heading { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "CHANGELOG.md has no section for $version" >&2
+            exit 1
+          fi
+          gh release create "v$version" out/*.exe --target "$GITHUB_SHA" --title "League Helper v$version" --notes-file notes.md

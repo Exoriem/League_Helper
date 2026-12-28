@@ -61,11 +61,9 @@ You don't need to install .NET, it is included in the app.
 
 ### Download
 
-1. Sign in to GitHub and open the [latest builds](https://github.com/Exoriem/League_Helper/actions/workflows/build.yml?query=branch%3Amaster+is%3Asuccess).
-2. Open the newest run and download **League-Helper** from the **Artifacts** section.
-3. Unzip the file and run `League Helper.exe`.
+Download `League.Helper.exe` from the [latest release](https://github.com/Exoriem/League_Helper/releases/latest) and run it. There is no installer.
 
-Older versions are on the [Releases](https://github.com/Exoriem/League_Helper/releases) page. The app is not code-signed, so Windows SmartScreen may show a warning the first time you run it.
+The app is not code-signed, so Windows SmartScreen may show a warning the first time you run it.
 
 ### First use
 
@@ -121,6 +119,8 @@ To create the same single-file executable as the automatic build:
 ```bash
 dotnet publish "League Helper.csproj" -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o out
 ```
+
+To publish a new release, change `<Version>` in `League Helper.csproj`, add a section for that version to `CHANGELOG.md` and push to `master`. GitHub Actions builds the app and creates the release.
 
 The app is written in C# with WPF and uses [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon) for the tray icon.
 
