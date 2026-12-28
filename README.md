@@ -133,7 +133,7 @@ The app is written in C# with WPF and uses [H.NotifyIcon](https://github.com/Hav
 
 ## Support
 
-If you like the app, you can [buy me a coffee](https://buycoffee.to/exoriem).
+If you like the app, you can [buy me a coffee](https://buymeacoffee.com/exoriem).
 
 ## Disclaimer
 
