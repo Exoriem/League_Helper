@@ -7,12 +7,11 @@
 	  <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <Version>2.3.1</Version>
+    <Version>2.3.2</Version>
     <ApplicationIcon>Resources\lolicon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Resources\coffee.png" />
     <None Remove="Resources\github-white.png" />
     <None Remove="Resources\lolicon.ico" />
     <None Remove="Resources\lolicon.png" />
@@ -23,7 +22,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Resources\coffee.png" />
     <Resource Include="Resources\github-white.png">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>

@@ -131,10 +131,6 @@ The app is written in C# with WPF and uses [H.NotifyIcon](https://github.com/Hav
 | `Services/` | League client connection, champion select state, storage |
 | `Theme.xaml` | Colors, icons and control styles |
 
-## Support
-
-If you like the app, you can [buy me a coffee](https://buymeacoffee.com/exoriem).
-
 ## Disclaimer
 
 League Helper is an independent project. It isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

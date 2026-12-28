@@ -461,6 +461,5 @@ public partial class MainWindow : Window
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
     private void OpenGithub_Click(object sender, RoutedEventArgs e) => OpenUrl("https://github.com/exoriem");
-    private void OpenCoffee_Click(object sender, RoutedEventArgs e) => OpenUrl("https://buycoffee.to/exoriem");
     private static void OpenUrl(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 }

@@ -497,12 +497,6 @@
                                     <TextBlock Text="https://github.com/Exoriem" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button Style="{StaticResource LinkButton}" Click="OpenCoffee_Click" Margin="0,8,0,0">
-                                <StackPanel Orientation="Horizontal">
-                                    <Image Source="/Resources/coffee.png" Width="20" Height="20" Margin="0,0,8,0"/>
-                                    <TextBlock Text="Buy me a coffee" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
                         </StackPanel>
                     </Border>
                     <TextBlock Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,18,0,0"
